@@ -1,6 +1,7 @@
+import { basica, redesCheias } from './cesta.js';
+import { telaIndices, ligarGrafico } from './indices.js';
 const ROBO = 'https://github.com/flavioferrarosilveira-boop/mercado-floripa/actions/workflows/precos.yml';
 const REDES = { giassi: 'Giassi', bistek: 'Bistek', atacadao: 'Atacadão', angeloni: 'Angeloni', hippo: 'Hippo', prado: 'Prado', fort: 'Fort', koch: 'SuperKoch' };
-const EXATAS = ['giassi', 'bistek', 'atacadao']; // têm código de barras: comparação sem erro
 const temPreco = k => banco.produtos.some(p => p.p[k]);
 const LOJA_REDE = { 'Giassi': 'giassi', 'Bistek': 'bistek', 'Atacadão': 'atacadao', 'Angeloni': 'angeloni', 'Hippo': 'hippo', 'Prado': 'prado', 'Fort Atacadista': 'fort', 'SuperKoch': 'koch' };
 const OUTRAS = ['Fort Atacadista', 'Brasil Atacadista', 'Imperatriz', 'Komprão', 'SuperKoch', 'Super A Atacadista', 'Combo Atacadista', 'Hippo', 'HiperBom', 'Prado', 'Outro mercado'];
@@ -16,7 +17,7 @@ const dia = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 const guarda = { ler(k, p) { try { return JSON.parse(localStorage.getItem('taquanto.' + k)) ?? p; } catch { return p; } }, por(k, v) { try { localStorage.setItem('taquanto.' + k, JSON.stringify(v)); } catch { } } };
 const cartela = v => { const [a, b] = v.toFixed(2).split('.'); return `<span class="valor" aria-label="${brl(v)}"><small>R$</small>${Number(a).toLocaleString('pt-BR')}<sup>,${b}</sup></span>`; };
 
-let banco, lojas, municipios, mapa, marcas;
+let indices, historico, banco, lojas, municipios, mapa, marcas;
 let lista = guarda.ler('lista', {}), alvos = guarda.ler('alvos', {}), anotados = guarda.ler('anotados', {});
 const f = { q: '', cat: '', redes: [], ordem: 'economia', comparar: false, n: 40 };
 
@@ -32,44 +33,16 @@ const dif = ps => ps.length > 1 ? (ps.at(-1).v / ps[0].v - 1) * 100 : 0;
 const duvida = p => { const v = Object.values(p.p).map(x => x.v); return Math.max(...v) / Math.min(...v) > 3; };
 const un = p => p.un === 'kg' ? ' /kg' : '';
 
-/* Cesta básica: os 13 alimentos do Dieese, nas quantidades mensais de um adulto na região de SC (Decreto-Lei 399/1938).
-   Em cada rede vale a opção mais barata daquele alimento, sempre do mesmo tipo e tamanho. */
-const BASICA = [
-  { nome: 'Arroz', qtd: '3 kg', x: 3, tipo: 'pacote de 1 kg, branco ou parboilizado', r: /^arroz (?!.*(integral|arb|japon|cateto|negro|vermelho|risoto|pérola|org[âa]n|sushi)).* 1 ?kg$/i },
-  { nome: 'Feijão', qtd: '4,5 kg', x: 4.5, tipo: 'preto, pacote de 1 kg', r: /^feijão preto (?!.*org[âa]n).* 1 ?kg$/i },
-  { nome: 'Carne', qtd: '6,6 kg', x: 6.6, tipo: 'patinho', id: 'patinho' },
-  { nome: 'Leite', qtd: '7,5 litros', x: 7.5, tipo: 'integral, caixa de 1 litro', r: /^leite (uht )?integral (?!.*(lactose|kids|org[âa]n|a2)).*1 ?l$/i },
-  { nome: 'Pão francês', qtd: '6 kg', x: 6, tipo: 'por quilo', id: 'pao-frances' },
-  { nome: 'Café', qtd: '600 g', x: 1.2, tipo: 'em pó, pacote de 500 g', r: /^café (?!.*(sol[úu]vel|descaf|c[áa]psula|gr[ãa]os|org[âa]n|leite)).*500 ?g/i },
-  { nome: 'Açúcar', qtd: '3 kg', x: 3, tipo: 'refinado, pacote de 1 kg', r: /^açúcar refinado (?!.*org[âa]n).* 1 ?kg$/i },
-  { nome: 'Óleo de soja', qtd: '1 garrafa', x: 1, tipo: '900 ml', r: /^óleo de soja .*900 ?ml/i },
-  { nome: 'Manteiga', qtd: '750 g', x: 3.75, tipo: 'pote ou tablete de 200 g', r: /^manteiga (?!.*(lactose|vegetal|ghee|org[âa]n|garrafa)).*200 ?g/i },
-  { nome: 'Farinha de trigo', qtd: '1,5 kg', x: 1.5, tipo: 'pacote de 1 kg', r: /^farinha de trigo (?!.*(integral|org[âa]n)).* 1 ?kg$/i },
-  { nome: 'Batata', qtd: '6 kg', x: 6, tipo: 'lavada, por quilo', id: 'batata' },
-  { nome: 'Tomate', qtd: '9 kg', x: 9, tipo: 'salada, por quilo', id: 'tomate' },
-  { nome: 'Banana', qtd: '90 unidades', x: 11, tipo: 'caturra, por quilo (90 unidades, cerca de 11 kg)', id: 'banana-caturra' }
-];
-function basica() {
-  const redes = EXATAS.filter(temPreco);
-  const linhas = BASICA.map(b => {
-    const ops = banco.produtos.filter(p => b.id ? p.id === b.id : p.ean && b.r.test(p.nome)), em = {};
-    for (const k of redes) for (const p of ops) if (p.p[k] && (!em[k] || p.p[k].v < em[k].u)) em[k] = { p, u: p.p[k].v, v: p.p[k].v * b.x };
-    return { ...b, em, soma: redes.every(k => em[k]) };
-  });
-  const val = linhas.filter(l => l.soma), tot = redes.map(k => ({ k, v: val.reduce((s, l) => s + l.em[k].v, 0) })).sort((a, b) => a.v - b.v);
-  return { redes, linhas, val, tot };
-}
 /* Só código de barras igual e só redes com cobertura de verdade: é a única soma justa. */
 function cesta() {
-  const cont = {}; banco.produtos.forEach(p => p.ean && Object.keys(p.p).forEach(k => cont[k] = (cont[k] || 0) + 1));
-  const redes = Object.keys(cont).filter(k => EXATAS.includes(k) && cont[k] >= 60);
+  const redes = redesCheias(banco);
   const itens = banco.produtos.filter(p => p.ean && p.cat !== 'alcoolicas' && !duvida(p) && redes.every(k => p.p[k]));
   const tot = redes.map(k => ({ k, v: itens.reduce((s, p) => s + p.p[k].v, 0) })).sort((a, b) => a.v - b.v);
   return { redes, itens, tot };
 }
 /* Demais redes contra a mais barata da cesta, só nos itens que as duas vendem. */
 function contra(ref) {
-  return Object.keys(REDES).filter(k => !EXATAS.includes(k)).map(k => {
+  return Object.keys(REDES).filter(k => !redesCheias(banco).includes(k)).map(k => {
     const its = banco.produtos.filter(p => p.p[k] && p.p[ref]); if (its.length < 8) return null;
     const a = its.reduce((s, p) => s + p.p[k].v, 0), b = its.reduce((s, p) => s + p.p[ref].v, 0);
     return { k, n: its.length, a, b, d: (a / b - 1) * 100 };
@@ -103,14 +76,14 @@ const telas = {
     const { redes, itens, tot } = cesta(), cats = porCategoria(redes), vit = vitorias();
     const a = tot[0], comp = banco.produtos.filter(p => precos(p).length > 1);
     const topo = comp.filter(p => p.ean && !duvida(p)).map(p => ({ p, ps: precos(p) })).sort((x, y) => dif(y.ps) - dif(x.ps)).slice(0, 6);
-    const cb = basica(), ba = cb.tot[0], bz = cb.tot.at(-1), fora = cb.linhas.filter(l => !l.soma);
+    const cb = basica(banco), ba = cb.tot[0], bz = cb.tot.at(-1), fora = cb.linhas.filter(l => !l.soma);
     const nReais = v => v.toFixed(2).replace('.', ',');
     return `<section class="cartaz"><h1>${cb.tot[1].v / ba.v < 1.03 ? `${esc(nomeRede(ba.k))} e ${esc(nomeRede(cb.tot[1].k))} quase empatados na cesta básica` : `Cesta básica mais barata: ${esc(nomeRede(ba.k))}`}</h1>
       <p>A compra do mês de um adulto${fora.length ? `, sem ${fora.map(l => l.nome.toLowerCase()).join(' e ')},` : ''} dá <strong>${brl(ba.v)}</strong> no ${esc(nomeRede(ba.k))}. No ${esc(nomeRede(bz.k))}, que é o mais caro, dá <strong>${brl(bz.v)}</strong>: ${pct((bz.v / ba.v - 1) * 100)} a mais.</p></section>
     <h2>Cesta básica</h2><p class="exp">São os 13 alimentos da cesta do Dieese, nas quantidades para Santa Catarina.${fora.length ? ` Hoje a soma tem ${cb.val.length}: ${fora.map(l => l.nome.toLowerCase()).join(' e ')} ${fora.length > 1 ? 'ficaram' : 'ficou'} de fora porque nem toda rede mostra o preço.` : ''}</p>
     ${barras(cb.tot, r => brl(r.v), (r, m) => r.v === m ? 'mais barato' : `${brl(r.v - m)} a mais`)}
     <h3>O que entra na conta</h3><p class="exp">Em cada rede vale a marca mais barata, então ela pode mudar. Toque em um alimento para ver qual é.</p>
-    <div class="cb"><div class="cb-l cb-t"><span>Quantidade do mês</span>${cb.redes.map(k => `<span>${nomeRede(k)}</span>`).join('')}</div>
+    <div class="cb" style="--n:${cb.redes.length}"><div class="cb-l cb-t"><span>Quantidade do mês</span>${cb.redes.map(k => `<span>${nomeRede(k)}</span>`).join('')}</div>
     ${cb.linhas.map(l => { const vs = cb.redes.map(k => l.em[k]?.v).filter(Boolean), mn = Math.min(...vs), mx = Math.max(...vs); return `<details${l.soma ? '' : ' class="fora"'}><summary class="cb-l"><span><b>${l.nome}</b><small>${l.qtd}${l.soma ? '' : ', fora da soma'}</small></span>${cb.redes.map(k => { const e = l.em[k]; return `<span class="${!e || !l.soma ? '' : e.v === mn ? 'mel' : e.v === mx ? 'pior' : ''}">${e ? nReais(e.v) : 'não achei'}</span>`; }).join('')}</summary>
       <div class="cb-d"><p>Tipo comparado: ${l.tipo}.</p><ul>${cb.redes.map(k => l.em[k] ? `<li><b>${nomeRede(k)}:</b> <button class="lk" data-p="${esc(l.em[k].p.id)}">${esc(l.em[k].p.nome)}</button>, ${brl(l.em[k].u)}${l.id ? ' o quilo' : ''}</li>` : `<li><b>${nomeRede(k)}:</b> não achei no site</li>`).join('')}</ul></div></details>`; }).join('')}
     <div class="cb-l cb-s"><span><b>Total</b><small>${cb.val.length} alimentos</small></span>${cb.redes.map(k => { const v = cb.tot.find(t => t.k === k).v; return `<span class="${v === ba.v ? 'mel' : v === bz.v ? 'pior' : ''}">${nReais(v)}</span>`; }).join('')}</div></div>
@@ -125,6 +98,7 @@ const telas = {
     <div class="rolar"><table><thead><tr><th>Rede</th><th>Menor preço em</th><th>Itens comparados</th></tr></thead><tbody>${vit.map(x => `<tr><td>${nomeRede(x.k)}${x.n < 60 ? ' <small>(amostra pequena)</small>' : ''}</td><td>${x.g} (${pct(x.g / x.n * 100)})</td><td>${x.n}</td></tr>`).join('')}</tbody></table></div>
     <h2>Onde pesquisar vale mais</h2><p class="exp">O mesmo produto, com as maiores diferenças de preço.</p>${avisos(topo)}`;
   },
+  indices() { return telaIndices(indices, historico, banco, { nomeRede, brl }); },
   precos() {
     return `<input class="busca" id="q" type="search" placeholder="Procure: café, leite, picanha…" aria-label="Procurar produto" value="${esc(f.q)}">
     <div class="fita" id="cats"><button class="ch" data-cat="" aria-pressed="${!f.cat}">Tudo</button>${Object.entries(CATS).map(([k, n]) => `<button class="ch" data-cat="${k}" aria-pressed="${f.cat === k}">${n}</button>`).join('')}</div>
@@ -261,6 +235,7 @@ function mostrar() {
   if (mapa) { mapa.stop(); mapa.remove(); mapa = null; }
   $('#tela').innerHTML = telas[t]();
   if (t === 'precos') filtrar();
+  if (t === 'indices') ligarGrafico();
   if (t === 'mapa') { montarMapa(); pintarMapa(); }
   contar();
 }
@@ -304,7 +279,7 @@ addEventListener('hashchange', () => { scrollTo(0, 0); mostrar(); });
 (async () => {
   try {
     const p = n => window.__DADOS__ ? window.__DADOS__[n] : fetch(`data/${n}.json`, { cache: 'no-cache' }).then(r => r.json());
-    [banco, lojas, municipios] = await Promise.all([p('precos'), p('lojas'), p('municipios')]);
+    [banco, lojas, municipios, indices, historico] = await Promise.all([p('precos'), p('lojas'), p('municipios'), p('indices').catch(() => null), p('historico').catch(() => [])]);
     try { localStorage.removeItem('taquanto.banco'); } catch { }
     status(); mostrar();
   } catch (e) { console.error(e); $('#tela').innerHTML = '<div class="vazio">Os preços não carregaram. Recarregue a página.</div>'; }

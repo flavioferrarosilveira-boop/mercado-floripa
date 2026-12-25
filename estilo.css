@@ -63,7 +63,7 @@ td .cat{background:none;border:0;padding:0;text-align:left;font-weight:500;text-
 /* cesta básica */
 h3{font:700 19px/1.2 var(--c);margin:20px 0 2px}
 .cb{background:var(--papel);border:1px solid var(--linha);font-variant-numeric:tabular-nums}
-.cb-l{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:9px 12px;text-align:right;font-size:15px}
+.cb-l{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(var(--n,3),minmax(0,1fr));gap:6px;align-items:center;padding:9px 12px;text-align:right;font-size:15px}
 .cb-l>:first-child{text-align:left}
 .cb-l small{display:block;color:var(--cinza);font-size:13px}
 .cb-t{font:700 15px/1.1 var(--c);border-bottom:1px solid var(--linha)}
@@ -157,3 +157,19 @@ dialog::backdrop{background:rgba(20,18,16,.6)}
 .pq .nm-cid{display:none}
 @media(max-width:480px){th,td{padding:9px 7px}}
 .falta{grid-column:1/-1;padding:6px 12px 8px;font-size:14px;color:var(--cinza)}
+
+/* índices */
+.grafico{background:var(--papel);border:1px solid var(--linha);padding:12px 10px 8px;touch-action:pan-y}
+.grafico svg{display:block;width:100%;height:auto;overflow:visible}
+.grafico text{font:500 12px var(--c);fill:var(--cinza)}
+.grafico .fim{font-weight:700;font-size:14px;fill:var(--tinta)}
+.leit{min-height:42px;font-size:14px;color:var(--cinza)}
+.leit b{color:var(--tinta)}
+.chave{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-bottom:4px}
+.chave i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.sobe{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.gl{background:var(--papel);border:1px solid var(--linha)}
+.gl details{border-bottom:1px solid var(--linha);padding:0 14px}.gl details:last-child{border:0}
+.gl summary{padding:13px 0;font-weight:600;cursor:pointer}.gl p{padding-bottom:13px;font-size:15px}
+.grande .ln{grid-template-columns:minmax(0,132px) minmax(0,1fr) 76px}
+@media(max-width:480px){.abas a{padding-left:9px!important;padding-right:9px!important;font-size:16px!important}.cb-l{font-size:14px;gap:4px;padding:9px 10px}.cb-t{font-size:13px}}

@@ -14,31 +14,36 @@ export const FONTES = {
     nome: 'Atacadão', host: 'www.atacadao.com.br', regiao: 'v2.79BC68DC5041066AC6E80554AD2AE09E',
     deptos: ['mercearia', 'hortifruti', 'frios-e-congelados', 'bebidas', 'padaria-e-matinais'],
     buscas: ['bovino quilo', 'bovina quilo']
+  },
+  angeloni: { // sem região: o site já abre na loja Beira Mar, em Florianópolis
+    nome: 'Angeloni', host: 'super.angeloni.com.br', regiao: null,
+    deptos: ['hortifruti', 'mercearia', 'carnes-aves-e-peixes', 'frios-e-laticinios', 'padaria', 'congelados', 'bebidas', 'bebidas-alcoolicas'],
+    buscas: ['patinho bovino', 'pao angeloni frances', 'arroz 1kg', 'feijao preto', 'acucar refinado', 'oleo de soja', 'cafe 500g', 'leite integral 1l', 'manteiga 200g', 'farinha de trigo 1kg']
   }
 };
 
 /* Frescos não têm código de barras comum: casam pelo nome e viram preço por kg. */
 export const FRESCOS = {
-  'batata': [/^batata (inglesa kg|lavada)/i], 'cebola': [/^cebola (branca kg|\d+g aprox)/i, /^cebola quilo/i], 'cebola-roxa': [/^cebola roxa/i],
+  'batata': [/^batata (inglesa kg|lavada)/i], 'cebola': [/^cebola kg$/i, /^cebola (branca kg|\d+g aprox)/i, /^cebola quilo/i], 'cebola-roxa': [/^cebola roxa/i],
   'cenoura': [/^cenoura (quilo|kg|\d+g aprox)/i], 'batata-doce': [/^batata doce (kg|quilo|1kg)/i], 'batata-salsa': [/^batata salsa/i],
-  'tomate': [/^tomate (longa vida|salada)/i], 'tomate-italiano': [/^tomate italiano (kg|quilo|500g)/i], 'alho': [/^alho a granel/i],
+  'tomate': [/^tomate kg$/i, /^tomate (longa vida|salada)/i], 'tomate-italiano': [/^tomate italiano (kg|quilo|500g)/i], 'alho': [/^alho kg$/i, /^alho a granel/i],
   'beterraba': [/^beterraba/i], 'abobrinha': [/^(abobrinha|abóbora) italiana/i], 'berinjela': [/^ber[ie]n[jg]ela/i],
   'pepino-japones': [/^pepino japonês/i], 'pepino': [/^pepino salada/i], 'pimentao-verde': [/^pimentão verde/i], 'pimentao-vermelho': [/^pimentão vermelho/i],
-  'vagem': [/^vagem/i], 'moranga': [/^moranga cabotiá fatiada/i], 'chuchu': [/^chuchu/i], 'couve': [/^couve (folha|manteiga)/i],
+  'vagem': [/^vagem/i], 'moranga': [/^moranga [ck]aboti[áa] kg$/i, /^moranga cabotiá fatiada/i], 'chuchu': [/^chuchu/i], 'couve': [/^couve (folha|manteiga)/i],
   'alface-americana': [/^alface americana (devile|un)/i], 'brocolis': [/^br[oó]colis (chines ninja|japonês)/i], 'couve-flor': [/^couve.flor un/i],
   'repolho': [/^repolho verde/i], 'cheiro-verde': [/cheiro.verde/i], 'banana-branca': [/^banana branca (kg|embalagem)/i], 'banana-caturra': [/^banana caturra/i],
   'maca-fuji': [/^maçã (nacional )?fuji/i], 'maca-gala': [/^maçã (nacional )?gala/i], 'laranja-pera': [/^laranja pera/i], 'laranja-umbigo': [/^laranja umbigo/i],
-  'laranja-lima': [/^laranja lima/i], 'limao': [/^limão.ta(h)?iti/i], 'manga-palmer': [/^manga palmer/i], 'manga-tommy': [/^manga tom(iati|my) (kg|quilo)/i],
-  'goiaba': [/^goiaba vermelha/i], 'abacate': [/^abacate (kg|quilo)/i], 'avocado': [/^abacate avocado/i], 'kiwi': [/^kiwi (importado|green)/i],
+  'laranja-lima': [/^laranja lima/i], 'limao': [/^limão.ta(h)?it[iy]/i], 'manga-palmer': [/^manga palmer/i], 'manga-tommy': [/^manga tom(iati|my) (kg|quilo)/i],
+  'goiaba': [/^goiaba vermelha/i], 'abacate': [/^abacate (kg|quilo)/i], 'avocado': [/^avocado kg$/i, /^abacate avocado/i], 'kiwi': [/^kiwi (importado|green)/i],
   'mamao-papaia': [/^mamão papa[iy]a/i], 'mamao-formosa': [/^mamão formosa kg/i], 'abacaxi': [/^abacaxi/i], 'melancia': [/^melancia fatiada/i],
   'melao': [/^melão amarelo kg/i], 'uva-vitoria': [/^uva vitória/i], 'uva-thompson': [/^uva thomps/i], 'morango': [/^morango bandeja/i], 'maracuja': [/^maracujá azedo/i],
   'pera': [/^pera pac/i], 'ovos-30': [/^ovos vermelhos .*30 unid/i], 'ovos-20-branco': [/^ovo branco grande.*20 un/i], 'ovos-20-caipira': [/^ovos? caipira (?!org).*20 un/i],
   'ovos-20-vermelho': [/^ovos becker vermelho/i, /^ovos linha golda/i], 'ovos-codorna': [/^ovo de codorna 30/i],
-  'acem': [/^acém bovino resfriado sem osso/i, /acém porc friboi/i], 'fraldinha': [/^fraldinha \d/i, /^fraldinha bovina resfriada/i, /fraldinha friboi/i],
-  'musculo': [/^músculo mole bovino/i, /bovina músculo reserva/i], 'patinho': [/^patinho \d/i, /^patinho bovino/i, /bovina patinho sem osso/i],
-  'coxao-mole': [/^coxão mole bovino/i, /bovina coxão mole/i], 'coxao-duro': [/^coxão de fora bovino/i, /bovina coxão duro/i],
+  'acem': [/^acém bovino best beef (pedaço|resfriado) kg$/i, /^acém bovino resfriado sem osso/i, /acém porc friboi/i], 'fraldinha': [/^fraldinha \d/i, /^fraldinha bovina resfriada/i, /fraldinha friboi/i],
+  'musculo': [/^músculo bovino best beef (pedaço|resfriado) kg$/i, /^músculo mole bovino/i, /bovina músculo reserva/i], 'patinho': [/^patinho \d/i, /^patinho bovino(?!.*(bife|mo[íi]d|tiras|cubos))/i, /bovina patinho sem osso/i],
+  'coxao-mole': [/^coxão mole bovino best beef (pedaço|resfriado) kg$/i, /^coxão mole bovino/i, /bovina coxão mole/i], 'coxao-duro': [/^coxão de fora bovino/i, /bovina coxão duro/i],
   'alcatra': [/^coração da alcatra/i, /bovina miolo da alcatra/i], 'moida-patinho': [/^carne moída.*patinho/i, /moída de patinho/i], 'moida-musculo': [/^carne moída.*músculo/i, /moída de músculo/i],
-  'picanha': [/bovina picanha bordon/i], 'maminha': [/^maminha \d/i, /bovina maminha friboi/i], 'cupim': [/bovina cupim/i], 'contrafile': [/^contra.?fil[eé] \d/i, /bovina contrafilé/i], 'pao-frances': [/^pão francês giassi/i, /^p[ãa]o franc[eê]s( \d+ ?g| kg| quilo)?$/i], 'costela-suina': [/^costela suina sadia/i]
+  'picanha': [/bovina picanha bordon/i], 'maminha': [/^maminha \d/i, /bovina maminha friboi/i], 'cupim': [/bovina cupim/i], 'contrafile': [/^contra.?fil[eé] \d/i, /bovina contrafilé/i], 'pao-frances': [/^pão angeloni francês kg$/i, /^pão francês giassi/i, /^p[ãa]o franc[eê]s( \d+ ?g| kg| quilo)?$/i], 'costela-suina': [/^costela suina sadia/i]
 };
 const r2 = n => Math.round(n * 100) / 100;
 
@@ -85,8 +90,8 @@ const limpar = n => n.replace(/\b(Pacote|Caixa|Garrafa|Sachê|Frasco) (?=\d)/g, 
 
 const CAMPOS = 'p:products{n:productName c:categories i:items{e:ean s:sellers{o:commertialOffer{v:Price l:ListPrice}}}}';
 export function montarUrl(f, { texto, depto, de = 0, ate = 49, geral }) {
-  const facetas = (depto ? `{key:"c",value:"${depto}"},` : '') + (geral ? '' : `{key:"region-id",value:"${f.regiao}"}`);
-  const q = `{r:productSearch(${texto ? `fullText:"${texto}",` : ''}from:${de},to:${ate},orderBy:"OrderByTopSaleDESC",hideUnavailableItems:true,selectedFacets:[${facetas}])@context(provider:"vtex.search-graphql"){${CAMPOS}}}`;
+  const facetas = (depto ? `{key:"c",value:"${depto}"},` : '') + (geral || !f.regiao ? '' : `{key:"region-id",value:"${f.regiao}"}`);
+  const q = `{r:productSearch(${texto ? `fullText:"${texto}",` : ''}from:${de},to:${ate},${f.regiao ? 'orderBy:"OrderByTopSaleDESC",' : ''}hideUnavailableItems:true,selectedFacets:[${facetas}])@context(provider:"vtex.search-graphql"){${CAMPOS}}}`;
   return `https://${f.host}/_v/segment/graphql/v1?query=${encodeURIComponent(q)}`;
 }
 async function consultar(f, opc, fetchFn) {
