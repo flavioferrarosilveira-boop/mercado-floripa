@@ -97,6 +97,7 @@ function linhas(L, R, W = innerWidth < 780 ? 350 : 640, Hh = innerWidth < 780 ? 
   return `<div class="chave">${L.map(z => `<span><i style="background:${z[1]}"></i>${z[0]}</span>`).join('')}</div><p class="leit" id="leit"></p><svg id="graf" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${L.map(z => `${z[0]}: de 100 para ${Math.round(z[2].at(-1))}`).join('; ')}">${gr.map(v => `<line x1="${l}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" stroke="#DDE5E8"/><text x="${l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${R.map((r, i) => r.endsWith('-01') ? `<text x="${x(i)}" y="${Hh - 5}" text-anchor="middle">${r.slice(0, 4)}</text>` : '').join('')}${L.map(z => `<polyline fill="none" stroke="${z[1]}" stroke-width="2.2" stroke-linejoin="round" points="${z[2].map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('')}${f.map(p => `<text class="fim" x="${W - d + 8}" y="${p.y + 5}">${Math.round(p.v)}</text>`).join('')}<line id="cur" y1="${t}" y2="${Hh - b}" stroke="#10303F" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
 }
 function filtros() {
+  if (!C) return;
   const ab = $('#filtros details')?.open ?? innerWidth > 780, op = (L, v) => L.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${n}</option>`).join('');
   const fx = (id, n, un, mn, mx, st, f = v => v) => `<div class="campo"><label for="f-${id}">${n} <output>${f(s[id])} ${un}</output></label><input type="range" id="f-${id}" data-f="${id}" min="${mn}" max="${mx}" step="${st}" value="${s[id]}"></div>`;
   $('#filtros').innerHTML = `<details${ab ? ' open' : ''}><summary>Seu perfil<small>${local()}, ${s.m2} m², ${s.pessoas > 1 ? `dividindo em ${s.pessoas}` : 'sozinho'}, ${modo(s.modo).toLowerCase()}</small></summary><div class="campos">
@@ -110,7 +111,7 @@ function filtros() {
   ${mudo() ? '<button class="zera" type="button" data-zera>Voltar ao perfil padrão</button>' : ''}</div></details>`;
 }
 const pag = () => T[location.hash.slice(1)] ? location.hash.slice(1) : 'resumo';
-function tela() { const p = pag(); document.querySelectorAll('#abas a').forEach(a => { if (a.hash === '#' + p) { a.setAttribute('aria-current', 'page'); a.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } else a.removeAttribute('aria-current'); }); $('#tela').innerHTML = T[p](); }
+function tela() { if (!C) return; const p = pag(); document.querySelectorAll('#abas a').forEach(a => { if (a.hash === '#' + p) { a.setAttribute('aria-current', 'page'); a.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } else a.removeAttribute('aria-current'); }); $('#tela').innerHTML = T[p](); }
 function muda(k, v) { s[k] = typeof PADRAO[k] === 'number' ? +v : v; guardar(); filtros(); tela(); }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-zera]')) { s = { ...PADRAO }; guardar(); filtros(); return tela(); }
