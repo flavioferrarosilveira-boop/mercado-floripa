@@ -35,9 +35,18 @@ for l in linhas(baixa(links[0])):
         i, f = data(g('DATA', 'INICIAL')), data(g('DATA', 'FINAL')); m = float(g('MÉDIO', 'REVENDA'))
         ref = f"{i:%d/%m} a {f:%d/%m/%Y}"
         if 2 < m < 400: achou[p] = {'m': round(m, 2), 'min': round(float(g('MÍNIMO', 'REVENDA')), 2), 'max': round(float(g('MÁXIMO', 'REVENDA')), 2), 'n': int(float(g('NÚMERO'))), 'ref': ref}
-print(json.dumps(achou, ensure_ascii=False))
+ger = {'sc': {}, 'br': {}}; cab = None
+for l in linhas(baixa(links[0])):
+    up = [str(x).strip().upper().replace('Ó', 'O').replace('Í', 'I') for x in l]
+    if any('PRODUTO' == u for u in up): cab = up; continue
+    if not cab or 'MUNICIPIO' in cab: continue
+    d = dict(zip(cab, l)); p = PROD.get(str(d.get('PRODUTO', '')).strip().upper().replace('Ó', 'O'))
+    v = next((x for k, x in d.items() if 'DIO REVENDA' in k), '')
+    onde = 'sc' if 'SANTA CATARINA' in up else 'br' if 'BRASIL' in cab or 'BRASIL' in up else None
+    if p and onde and v: ger[onde][p] = round(float(v), 2)
+print(json.dumps(achou, ensure_ascii=False)); print(ger)
 if 'gasolina' not in achou: sys.exit('Florianópolis não apareceu na planilha: mantive os preços anteriores.')
 velho = json.loads(ARQ.read_text()) if ARQ.exists() else {'itens': {}, 'hist': []}
-velho['itens'].update(achou); velho['ref'] = achou['gasolina']['ref']
+velho['itens'].update(achou); velho['geral'] = {k: {**velho.get('geral', {}).get(k, {}), **v} for k, v in ger.items()}; velho['ref'] = achou['gasolina']['ref']
 velho['hist'] = [h for h in velho['hist'] if h['ref'] != velho['ref']] + [{'ref': velho['ref'], **{k: v['m'] for k, v in achou.items()}}]
 ARQ.write_text(json.dumps(velho, ensure_ascii=False))
