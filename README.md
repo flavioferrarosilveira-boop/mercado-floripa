@@ -8,7 +8,6 @@ Compara o preço dos alimentos nos supermercados da Grande Florianópolis.
 
 ## Publicar
 1. Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-2. Settings → Actions → General → *Workflow permissions* → **Read and write**.
-3. Actions → **Atualizar preços** → *Run workflow* (depois roda sozinho todo dia às 6h37).
+2. Actions → **Atualizar preços** → *Run workflow* (depois roda sozinho todo dia às 6h37).
 
 O botão “Atualizar preços” busca a última coleta do robô e tenta consultar as lojas direto do navegador.
