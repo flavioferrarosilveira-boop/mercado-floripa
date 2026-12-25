@@ -7,7 +7,8 @@ export const FONTES = {
   },
   bistek: {
     nome: 'Bistek', host: 'www.bistek.com.br', regiao: 'v2.471E6D82FC2AF1E3546612023788DC31',
-    deptos: ['mercearia', 'hortifruti', 'carnes', 'frios-e-laticinios', 'bebidas']
+    deptos: ['mercearia', 'hortifruti', 'carnes', 'frios-e-laticinios', 'bebidas', 'padaria'],
+    buscas: ['pao frances'], gerais: ['patinho'] // gerais: preço geral do site, para o que a loja da região não lista
   },
   atacadao: {
     nome: 'Atacadão', host: 'www.atacadao.com.br', regiao: 'v2.79BC68DC5041066AC6E80554AD2AE09E',
@@ -33,11 +34,11 @@ export const FRESCOS = {
   'melao': [/^melão amarelo kg/i], 'uva-vitoria': [/^uva vitória/i], 'uva-thompson': [/^uva thomps/i], 'morango': [/^morango bandeja/i], 'maracuja': [/^maracujá azedo/i],
   'pera': [/^pera pac/i], 'ovos-30': [/^ovos vermelhos .*30 unid/i], 'ovos-20-branco': [/^ovo branco grande.*20 un/i], 'ovos-20-caipira': [/^ovos? caipira (?!org).*20 un/i],
   'ovos-20-vermelho': [/^ovos becker vermelho/i, /^ovos linha golda/i], 'ovos-codorna': [/^ovo de codorna 30/i],
-  'acem': [/^acém bovino resfriado sem osso/i, /acém porc friboi/i], 'fraldinha': [/^fraldinha bovina resfriada/i, /fraldinha friboi/i],
-  'musculo': [/^músculo mole bovino/i, /bovina músculo reserva/i], 'patinho': [/^patinho bovino/i, /bovina patinho sem osso/i],
+  'acem': [/^acém bovino resfriado sem osso/i, /acém porc friboi/i], 'fraldinha': [/^fraldinha \d/i, /^fraldinha bovina resfriada/i, /fraldinha friboi/i],
+  'musculo': [/^músculo mole bovino/i, /bovina músculo reserva/i], 'patinho': [/^patinho \d/i, /^patinho bovino/i, /bovina patinho sem osso/i],
   'coxao-mole': [/^coxão mole bovino/i, /bovina coxão mole/i], 'coxao-duro': [/^coxão de fora bovino/i, /bovina coxão duro/i],
   'alcatra': [/^coração da alcatra/i, /bovina miolo da alcatra/i], 'moida-patinho': [/^carne moída.*patinho/i, /moída de patinho/i], 'moida-musculo': [/^carne moída.*músculo/i, /moída de músculo/i],
-  'picanha': [/bovina picanha bordon/i], 'maminha': [/bovina maminha friboi/i], 'cupim': [/bovina cupim/i], 'contrafile': [/bovina contrafilé/i], 'pao-frances': [/^pão francês giassi/i], 'costela-suina': [/^costela suina sadia/i]
+  'picanha': [/bovina picanha bordon/i], 'maminha': [/^maminha \d/i, /bovina maminha friboi/i], 'cupim': [/bovina cupim/i], 'contrafile': [/^contra.?fil[eé] \d/i, /bovina contrafilé/i], 'pao-frances': [/^pão francês giassi/i, /^p[ãa]o franc[eê]s( \d+ ?g| kg| quilo)?$/i], 'costela-suina': [/^costela suina sadia/i]
 };
 const r2 = n => Math.round(n * 100) / 100;
 
@@ -83,8 +84,8 @@ export const ehAlimento = (nome, cats) => !NAO_ALIMENTO.test(nome) && !DEPTO_FOR
 const limpar = n => n.replace(/\b(Pacote|Caixa|Garrafa|Sachê|Frasco) (?=\d)/g, '').replace(/\s+/g, ' ').replace(/\b(\d+(?:[.,]\d+)?)\s?(KG|Kg|G|ML|Ml)\b/g, (m, a, b) => a + b.toLowerCase()).replace(/ (De|Da|Do|Com|Sem|Em|Para|E|Ao) /g, x => x.toLowerCase()).trim();
 
 const CAMPOS = 'p:products{n:productName c:categories i:items{e:ean s:sellers{o:commertialOffer{v:Price l:ListPrice}}}}';
-export function montarUrl(f, { texto, depto, de = 0, ate = 49 }) {
-  const facetas = (depto ? `{key:"c",value:"${depto}"},` : '') + `{key:"region-id",value:"${f.regiao}"}`;
+export function montarUrl(f, { texto, depto, de = 0, ate = 49, geral }) {
+  const facetas = (depto ? `{key:"c",value:"${depto}"},` : '') + (geral ? '' : `{key:"region-id",value:"${f.regiao}"}`);
   const q = `{r:productSearch(${texto ? `fullText:"${texto}",` : ''}from:${de},to:${ate},orderBy:"OrderByTopSaleDESC",hideUnavailableItems:true,selectedFacets:[${facetas}])@context(provider:"vtex.search-graphql"){${CAMPOS}}}`;
   return `https://${f.host}/_v/segment/graphql/v1?query=${encodeURIComponent(q)}`;
 }
@@ -157,6 +158,7 @@ export async function coletar(banco, { fetchFn = fetch, hoje, redes = Object.key
         if (!await pedir(k, { depto: d, de: n * 50, ate: n * 50 + 49 })) break;
       }
       for (const b of f.buscas || []) await pedir(k, { texto: b });
+      for (const b of f.gerais || []) await pedir(k, { texto: b, geral: true });
     } catch { /* já registrado em relatorio[k].erro */ }
   }
   for (const k of redes) {

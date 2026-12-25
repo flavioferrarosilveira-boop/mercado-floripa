@@ -12,3 +12,7 @@ Compara o preço dos alimentos nos supermercados da Grande Florianópolis.
 2. Actions → **Atualizar preços** → *Run workflow* (depois roda sozinho todo dia às 6h37).
 
 O botão “Atualizar preços” carrega a última coleta do robô. As lojas não aceitam consulta direta do navegador.
+
+## Cesta básica
+
+Usa os 13 alimentos do Dieese nas quantidades da região 3 (Decreto-Lei 399/1938). Em cada rede entra a opção mais barata do mesmo tipo e tamanho. Alimento sem preço em alguma das três redes fica fora da soma. As regras estão em `BASICA`, no `app.js`.
