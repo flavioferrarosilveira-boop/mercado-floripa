@@ -1,4 +1,4 @@
-import { PADRAO, CAT, MODOS, REDES, FAIXAS, ALMOCO, almoco, conta, contaAno, comparar, fixos, temVeiculo, aliqIptu, serieEscola, dados, transporte, porKm, luz, agua, kwhMais, comb, corridaApp, corridaTaxi, cestas, mercado, kmPorUn } from './calc.js';
+import { PADRAO, CAT, MODOS, REDES, FAIXAS, ALMOCO, almoco, conta, contaAno, comparar, fixos, temVeiculo, aliqIptu, serieEscola, dados, transporte, porKm, luz, agua, kwhMais, comb, corridaApp, corridaTaxi, cestas, mercado, kmPorUn } from './calc.js?v=7';
 const $ = (q, r = document) => r.querySelector(q);
 const brl = (v, c = 0) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: c, maximumFractionDigits: c });
 const n1 = v => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

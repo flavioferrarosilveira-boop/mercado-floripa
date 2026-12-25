@@ -20,3 +20,5 @@ Tudo o que está em `data/custos.json`: aluguel, condomínio, tarifas de luz, á
 - `calc.js`: as contas
 - `painel.js` e `painel.css`: a tela
 - `cesta.js`: a cesta básica
+
+Ao mudar `painel.js`, `painel.css` ou `calc.js`, aumente o número `?v=` em `index.html` e na primeira linha de `painel.js`. Sem isso, quem já visitou o painel continua vendo o código antigo.
