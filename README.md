@@ -13,7 +13,7 @@ Painel do custo de vida de uma pessoa em Florianópolis, com os últimos cinco a
 
 ## O que é atualizado à mão
 
-Tudo o que está em `data/custos.json`: aluguel, condomínio, tarifas de luz, água, ônibus, táxi e eletroposto, IPTU, IPVA, seguro e escola. A série de cinco anos fica em `hist`: ao virar o ano, acrescente o novo ano no fim de cada lista e tire o mais antigo. A lista de fontes e datas fica no mesmo arquivo. Os dados do Dieese ficam em `BASE.dieese`, em `robo/indices.mjs`.
+Tudo o que está em `data/custos.json`: aluguel, condomínio, tarifas de luz, água, ônibus, táxi e eletroposto, IPTU, IPVA, seguro, escola e almoço fora. A série de cinco anos fica em `hist`: ao virar o ano, acrescente o novo ano no fim de cada lista e tire o mais antigo. A lista de fontes e datas fica no mesmo arquivo. Os dados do Dieese ficam em `BASE.dieese`, em `robo/indices.mjs`.
 
 ## Arquivos
 

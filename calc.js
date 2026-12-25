@@ -1,6 +1,8 @@
 // Contas do painel. Nada aqui mexe na tela.
-export const PADRAO = { bairro: '', m2: 100, pessoas: 1, escola: '', modo: 'onibus', km: 20, dias: 22, kwh: 120, m3: 5, gas: 0.4, mercado: 'dieese', kml: 12, vcarro: 80000, vmoto: 18000, cc: 'ate200' };
-export const CAT = [['aluguel', 'Aluguel', '#1B5E9E'], ['predio', 'Condomínio e IPTU', '#D97A1E'], ['mercado', 'Supermercado', '#12876F'], ['transporte', 'Transporte', '#7A5CC0'], ['contas', 'Luz, água e gás', '#C0395B'], ['escola', 'Escola', '#0C7FA6']];
+export const PADRAO = { bairro: '', m2: 100, pessoas: 1, escola: '', modo: 'onibus', km: 20, dias: 22, kwh: 120, m3: 5, gas: 0.4, mercado: 'dieese', almoco: 'completa', kml: 12, vcarro: 80000, vmoto: 18000, cc: 'ate200' };
+export const CAT = [['aluguel', 'Aluguel', '#1B5E9E'], ['predio', 'Condomínio e IPTU', '#D97A1E'], ['comida', 'Alimentação', '#12876F'], ['transporte', 'Transporte', '#7A5CC0'], ['contas', 'Luz, água e gás', '#C0395B'], ['escola', 'Escola', '#0C7FA6']];
+export const ALMOCO = [['', 'Leva comida de casa'], ['quilo', 'Prato por quilo, sem bebida'], ['completa', 'Refeição completa, média']];
+export const almoco = (c, s, preco) => s.almoco === 'completa' ? (preco ?? c.almoco.completa) * s.dias : s.almoco === 'quilo' ? c.almoco.quilo * s.dias : 0;
 export const FAIXAS = [[100, 'De 50 a 100 m²'], [150, 'De 110 a 150 m²'], [200, 'De 160 a 200 m²'], [250, 'Mais de 200 m²']];
 export const MODOS = [['onibus', 'Ônibus'], ['gasolina', 'Carro a gasolina'], ['etanol', 'Carro a etanol'], ['diesel', 'Carro a diesel'], ['gnv', 'Carro a GNV'], ['eletrico', 'Elétrico, carregando em casa'], ['eletroposto', 'Elétrico, no eletroposto'], ['moto', 'Moto'], ['app', 'Uber ou 99'], ['taxi', 'Táxi']];
 export const REDES = { dieese: 'Média da cidade (Dieese)', giassi: 'Giassi', atacadao: 'Atacadão', angeloni: 'Angeloni', bistek: 'Bistek' };
@@ -46,11 +48,11 @@ export const aliqIptu = (c, m2) => c.iptu.faixas.find(f => m2 <= f[0])[1];
 export const serieEscola = (c, k) => c.escola.series.find(x => x[0] === k);
 export function conta(c, ix, hist, s) {
   const b = dados(c, s.bairro), p = s.pessoas, f = fixos(c, s), e = serieEscola(c, s.escola);
-  const i = { aluguel: b.m2 * s.m2 / p, condominio: b.cond * s.m2 / p, iptu: c.iptu.m2 * s.m2 / p, lixo: c.iptu.lixo / p, mercado: mercado(ix, hist, s.mercado), rodar: transporte(c, s), ipva: f[0] / 12, licenca: f[1] / 12, seguro: f[2] / 12, luz: luz(c, s.kwh) / p, agua: agua(c, s.m3) * 2 / p, gas: comb(c, 'gas') * s.gas / p, escola: e ? e[4] : 0 };
+  const i = { aluguel: b.m2 * s.m2 / p, condominio: b.cond * s.m2 / p, iptu: c.iptu.m2 * s.m2 / p, lixo: c.iptu.lixo / p, mercado: mercado(ix, hist, s.mercado), almoco: almoco(c, s), rodar: transporte(c, s), ipva: f[0] / 12, licenca: f[1] / 12, seguro: f[2] / 12, luz: luz(c, s.kwh) / p, agua: agua(c, s.m3) * 2 / p, gas: comb(c, 'gas') * s.gas / p, escola: e ? e[4] : 0 };
   return somar(i);
 }
 function somar(i) {
-  const r = { i, aluguel: i.aluguel, predio: i.condominio + i.iptu + i.lixo, mercado: i.mercado, transporte: i.rodar + i.ipva + i.licenca + i.seguro, contas: i.luz + i.agua + i.gas, escola: i.escola };
+  const r = { i, aluguel: i.aluguel, predio: i.condominio + i.iptu + i.lixo, comida: i.mercado + i.almoco, transporte: i.rodar + i.ipva + i.licenca + i.seguro, contas: i.luz + i.agua + i.gas, escola: i.escola };
   r.total = CAT.reduce((a, [k]) => a + r[k], 0); return r;
 }
 
@@ -62,6 +64,7 @@ export function fator(c, X, k, ano, s) {
     case 'lixo': return ib('geral');
     case 'condominio': return ib('condominio');
     case 'mercado': { const D = X.ix.dieese.serie, q = a => D.find(x => x[0] === a)[1]; return q(ano) / q(h.anos[u]); }
+    case 'almoco': return s.almoco === 'quilo' ? ib('refeicao') : r(h.refeicao);
     case 'agua': return ag(h.agua[n]) / ag(h.agua[u]);
     case 'gas': return anp('gas');
     case 'ipva': return ib(s.modo === 'moto' ? 'moto' : 'carro_usado');
@@ -75,6 +78,6 @@ export function contaAno(c, X, hist, s, ano) { const a = conta(c, X.ix, hist, s)
 /* O mesmo padrão de vida em três lugares. Só entra o que tem pesquisa comparável nos três. */
 export function comparar(c, X, s, onde) {
   const p = s.pessoas, q = c.comparar[onde], g = X.geral?.[onde], cd = onde === 'fln' ? c : { ...c, luz: { ...c.luz, tarifa: q.luz ?? c.luz.tarifa }, onibus: { ...c.onibus, cartao: q.onibus }, combustivel: { ...c.combustivel, itens: Object.fromEntries(Object.entries(c.combustivel.itens).map(([k, v]) => [k, [v[0], g?.[k] ?? v[1]]])) } };
-  const r = { aluguel: (q?.aluguel ?? c.aluguel.media) * s.m2 / p, mercado: q?.mercado ?? X.ix.dieese.serie.at(-1)[1], transporte: transporte(cd, s), contas: (luz(cd, s.kwh) + (q?.agua ? q.agua * Math.max(10, s.m3) : agua(c, s.m3) * 2) + comb(cd, 'gas') * s.gas) / p };
-  r.total = r.aluguel + r.mercado + r.transporte + r.contas; return r;
+  const r = { aluguel: (q?.aluguel ?? c.aluguel.media) * s.m2 / p, mercado: q?.mercado ?? X.ix.dieese.serie.at(-1)[1], almoco: almoco(c, s, onde === 'fln' ? undefined : c.almoco[onde]), transporte: transporte(cd, s), contas: (luz(cd, s.kwh) + (q?.agua ? q.agua * Math.max(10, s.m3) : agua(c, s.m3) * 2) + comb(cd, 'gas') * s.gas) / p };
+  r.comida = r.mercado + r.almoco; r.total = r.aluguel + r.comida + r.transporte + r.contas; return r;
 }
