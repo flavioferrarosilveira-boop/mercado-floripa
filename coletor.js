@@ -39,7 +39,6 @@ export const FRESCOS = {
   'alcatra': [/^coração da alcatra/i, /bovina miolo da alcatra/i], 'moida-patinho': [/^carne moída.*patinho/i, /moída de patinho/i], 'moida-musculo': [/^carne moída.*músculo/i, /moída de músculo/i],
   'picanha': [/bovina picanha bordon/i], 'maminha': [/bovina maminha friboi/i], 'cupim': [/bovina cupim/i], 'contrafile': [/bovina contrafilé/i], 'pao-frances': [/^pão francês giassi/i], 'costela-suina': [/^costela suina sadia/i]
 };
-const POR_KG_FIXO = new Set(['uva-vitoria', 'uva-thompson']);
 const r2 = n => Math.round(n * 100) / 100;
 
 export function pesoKg(nome) {
@@ -66,6 +65,12 @@ export function categoria(c, nome) {
   return (regras.find(([r]) => r.test(t)) || [0, 'mercearia'])[1];
 }
 
+// só alimentos e bebidas: o resto do mercado fica de fora
+const NAO_ALIMENTO = /filtro de papel|filtro.*café|coador|guardanapo|papel (alum|toalha|higi|manteiga)|detergente|sabão|sabonete|shampoo|desinfet|água sanit|alvejante|amaciante|fralda|esponja|\bração\b|petisco p(ara)? c[ãa]|areia (sanit|higi)|isqueiro|fósforo|carvão|acendedor|\bvelas?\b|descartável|\bcopos? (de )?(vidro|plást)|taça|garrafa térmica|cigarro|palito de dente|saco (de|para) lixo|filme pvc|espeto de bambu|cápsula de gel|creatina|whey protein 9/i;
+const DEPTO_FORA = /higiene|limpeza|pet ?shop|bazar|utens[ií]lio|descart|beb[eê]\/(higiene|fraldas)|farm[aá]cia|perfumaria|tabacaria|eletr/i;
+export const ehAlimento = (nome, cats) => !NAO_ALIMENTO.test(nome) && !DEPTO_FORA.test((cats || []).join(' '));
+const limpar = n => n.replace(/\b(Pacote|Caixa|Garrafa|Sachê|Frasco) (?=\d)/g, '').replace(/\s+/g, ' ').replace(/\b(\d+(?:[.,]\d+)?)\s?(KG|Kg|G|ML|Ml)\b/g, (m, a, b) => a + b.toLowerCase()).replace(/ (De|Da|Do|Com|Sem|Em|Para|E|Ao) /g, x => x.toLowerCase()).trim();
+
 const CAMPOS = 'p:products{n:productName c:categories i:items{e:ean s:sellers{o:commertialOffer{v:Price l:ListPrice}}}}';
 export function montarUrl(f, { texto, depto, de = 0, ate = 49 }) {
   const facetas = (depto ? `{key:"c",value:"${depto}"},` : '') + `{key:"region-id",value:"${f.regiao}"}`;
@@ -84,60 +89,72 @@ async function consultar(f, opc, fetchFn) {
 }
 
 /* Devolve uma cópia atualizada do banco + relatório por rede. Uma rede que falha mantém o preço antigo, com a data antiga. */
-export async function coletar(banco, { fetchFn = fetch, hoje, redes = Object.keys(FONTES), novos = true, pausa = 250, aviso = () => {} } = {}) {
+export async function coletar(banco, { fetchFn = fetch, hoje, redes = Object.keys(FONTES), novos = true, paginas = 3, pausa = 250, aviso = () => {} } = {}) {
   hoje = hoje || new Date().toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' });
   const out = JSON.parse(JSON.stringify(banco));
   const cat = new Map(out.produtos.map(p => [p.id, p]));
-  const relatorio = {}, candidatos = new Map();
+  const relatorio = {}, vistos = {};
+  let entraram = 0;
   const dormir = ms => new Promise(r => setTimeout(r, ms));
+  const gravar = (p, k, v, de) => {
+    if (vistos[k].has(p.id)) return; vistos[k].add(p.id);
+    const velho = p.p[k], rel = relatorio[k];
+    if (velho && (v > velho.v * 4 || v < velho.v / 4)) return; // salto absurdo: quase sempre é troca de embalagem
+    const novo = { v: r2(v), d: hoje };
+    if (de > v * 1.005 && de < v * 4) novo.de = r2(de);
+    if (velho && velho.v !== novo.v) { novo.ant = velho.v; novo.antd = velho.d; rel.mudaram++; }
+    else if (velho && velho.ant) { novo.ant = velho.ant; novo.antd = velho.antd; }
+    p.p[k] = novo; rel.conferidos++;
+  };
+  const receber = (k, lista) => {
+    for (const x of lista) {
+      if (cat.has(x.ean)) { gravar(cat.get(x.ean), k, x.v, x.de); continue; }
+      const fr = acharFresco(x.nome, cat);
+      if (fr) {
+        const div = fr.un === 'kg' ? pesoKg(x.nome) : 1;
+        if (div) gravar(fr, k, x.v / div, x.de / div);
+        continue;
+      }
+      if (!novos || !ehAlimento(x.nome, x.cats)) continue;
+      // código de barras de verdade compara entre redes; código interno (frescos, balança) vira item próprio da rede
+      const barra = /^\d{8}$|^\d{12,13}$/.test(x.ean || '') && !/^(2|3000)/.test(x.ean);
+      const id = barra ? x.ean : `${k}-${x.ean}`;
+      let p = cat.get(id);
+      if (!p) {
+        p = { id, ean: barra ? x.ean : null, nome: limpar(x.nome), cat: categoria(x.cats, x.nome), un: !barra && /\b(kg|quilo)\b/i.test(x.nome) && pesoKg(x.nome) === 1 ? 'kg' : 'un', desde: hoje, p: {} };
+        cat.set(id, p); out.produtos.push(p); entraram++;
+      }
+      gravar(p, k, x.v, x.de);
+    }
+  };
+  for (const k of redes) { relatorio[k] = { nome: FONTES[k].nome, conferidos: 0, mudaram: 0, erro: null }; vistos[k] = new Set(); }
+  // 1ª volta: percorre os corredores de cada rede. 2ª volta: procura em cada rede tudo o que as outras têm.
   for (const k of redes) {
-    const f = FONTES[k], rel = relatorio[k] = { nome: f.nome, conferidos: 0, mudaram: 0, erro: null };
-    const vistos = new Set();
-    const gravar = (p, v, de) => {
-      if (vistos.has(p.id)) return; vistos.add(p.id);
-      const velho = p.p[k];
-      if (velho && (v > velho.v * 4 || v < velho.v / 4)) return; // salto absurdo: quase sempre é troca de embalagem
-      const novo = { v: r2(v), d: hoje };
-      if (de > v * 1.005) novo.de = r2(de);
-      if (velho && velho.v !== novo.v) { novo.ant = velho.v; novo.antd = velho.d; rel.mudaram++; }
-      else if (velho && velho.ant) { novo.ant = velho.ant; novo.antd = velho.antd; }
-      p.p[k] = novo; rel.conferidos++;
-    };
-    const receber = lista => {
-      for (const x of lista) {
-        if (cat.has(x.ean)) { gravar(cat.get(x.ean), x.v, x.de); continue; }
-        const fr = acharFresco(x.nome, cat);
-        if (fr) {
-          const div = fr.un === 'kg' ? pesoKg(x.nome) : 1;
-          if (div) gravar(fr, x.v / div, x.de / div);
-        } else if (novos && /^\d{12,13}$/.test(x.ean || '') && !/^(2|3000)/.test(x.ean)) {
-          const c = candidatos.get(x.ean) || { id: x.ean, ean: x.ean, nome: x.nome.replace(/\bPacote |\bCaixa |\bGarrafa /g, ''), cat: categoria(x.cats, x.nome), un: 'un', desde: hoje, p: {} };
-          c.p[k] = { v: r2(x.v), d: hoje, ...(x.de > x.v * 1.005 ? { de: r2(x.de) } : {}) };
-          candidatos.set(x.ean, c);
-        }
-      }
-    };
+    const f = FONTES[k];
     try {
-      const eans = [...cat.values()].filter(p => p.ean).map(p => p.ean);
-      for (let i = 0; i < eans.length; i += 45) {
-        aviso(`${f.nome}: conferindo ${Math.min(i + 45, eans.length)} de ${eans.length} produtos`);
-        receber(await consultar(f, { texto: 'sku.ean:' + eans.slice(i, i + 45).join(';') }, fetchFn)); await dormir(pausa);
+      for (const d of f.deptos) for (let n = 0; n < paginas; n++) {
+        aviso(`${f.nome}: ${d.replace(/-/g, ' ')}, página ${n + 1}`);
+        const l = await consultar(f, { depto: d, de: n * 50, ate: n * 50 + 49 }, fetchFn); receber(k, l); await dormir(pausa);
+        if (!l.length) break;
       }
-      for (const d of f.deptos) {
-        aviso(`${f.nome}: ${d.replace(/-/g, ' ')}`);
-        for (const de of [0, 50, 100]) { const l = await consultar(f, { depto: d, de, ate: de + 49 }, fetchFn); receber(l); await dormir(pausa); if (l.length < 50) break; }
-      }
-      for (const b of f.buscas || []) { receber(await consultar(f, { texto: b }, fetchFn)); await dormir(pausa); }
-    } catch (e) { rel.erro = String(e.message || e); }
+      for (const b of f.buscas || []) { receber(k, await consultar(f, { texto: b }, fetchFn)); await dormir(pausa); }
+    } catch (e) { relatorio[k].erro = String(e.message || e); }
   }
-  // produto novo só entra se der para comparar: vendido em pelo menos duas redes
-  const entraram = [...candidatos.values()].filter(c => Object.keys(c.p).length > 1);
-  out.produtos.push(...entraram);
+  for (const k of redes) {
+    const f = FONTES[k]; if (relatorio[k].erro) continue;
+    try {
+      const eans = [...cat.values()].filter(p => p.ean && !vistos[k].has(p.id)).map(p => p.ean);
+      for (let i = 0; i < eans.length; i += 45) {
+        aviso(`${f.nome}: procurando ${Math.min(i + 45, eans.length)} de ${eans.length} produtos das outras redes`);
+        receber(k, await consultar(f, { texto: 'sku.ean:' + eans.slice(i, i + 45).join(';') }, fetchFn)); await dormir(pausa);
+      }
+    } catch (e) { relatorio[k].erro = String(e.message || e); }
+  }
   // preço que ninguém confirma há 21 dias sai da página
   const limite = new Date(new Date(hoje).getTime() - 21 * 864e5).toISOString().slice(0, 10);
   for (const p of out.produtos) for (const k of Object.keys(p.p)) if (p.p[k].d < limite) delete p.p[k];
   out.produtos = out.produtos.filter(p => Object.keys(p.p).length);
   const total = Object.values(relatorio).reduce((s, r) => s + r.conferidos, 0);
   if (total) out.atualizado = new Date().toISOString();
-  return { banco: out, relatorio, novos: entraram.length, total };
+  return { banco: out, relatorio, novos: entraram, total };
 }

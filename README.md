@@ -3,7 +3,7 @@
 Compara o preço dos alimentos nos supermercados da Grande Florianópolis.
 
 - **Preços automáticos:** Giassi, Bistek e Atacadão (catálogo público das lojas virtuais, região de São José/Florianópolis).
-- **Angeloni:** 20 itens copiados à mão da vitrine em 24 e 25/12/2026. O robô não atualiza; saem sozinhos após 21 dias.
+- **Angeloni:** itens copiados à mão da vitrine em 24 e 25/12/2026. O robô não atualiza; saem sozinhos após 21 dias.
 - **Só no mapa:** as demais redes não mostram preço online aberto. Dá para anotar o preço visto, que fica no aparelho.
 
 ## Publicar

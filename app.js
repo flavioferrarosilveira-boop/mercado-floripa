@@ -18,7 +18,7 @@ const cartela = v => { const [a, b] = v.toFixed(2).split('.'); return `<span cla
 
 let banco, lojas, municipios, mapa, marcas;
 let lista = guarda.ler('lista', {}), alvos = guarda.ler('alvos', {}), anotados = guarda.ler('anotados', {});
-const f = { q: '', cat: '', redes: [], ordem: 'economia', comparar: true, n: 40 };
+const f = { q: '', cat: '', redes: [], ordem: 'economia', comparar: false, n: 40 };
 
 /* ---------- contas ---------- */
 const nomeRede = k => REDES[k] || k;
@@ -68,7 +68,7 @@ const telas = {
     const topo = comp.filter(p => p.ean).map(p => ({ p, ps: precos(p) })).sort((x, y) => dif(y.ps) - dif(x.ps)).slice(0, 6);
     return `<section class="cartaz"><h1>${tot.length > 1 && tot[1].v / a.v < 1.03 ? `${esc(nomeRede(a.k))} e ${esc(nomeRede(tot[1].k))} quase empatados no mais barato` : `${esc(nomeRede(a.k))} está mais barato`}</h1>
       <p>Somando <strong>${itens.length} produtos idênticos</strong> vendidos ${redes.length > 2 ? 'nas ' + ['', '', 'duas', 'três', 'quatro'][redes.length] + ' redes' : 'nas duas redes'}, a conta no ${esc(nomeRede(a.k))} dá <strong>${brl(a.v)}</strong>. No ${esc(nomeRede(z.k))}, que é o mais caro, dá <strong>${brl(z.v)}</strong>: ${pct((z.v / a.v - 1) * 100)} a mais.</p></section>
-    <h2>A mesma cesta em cada rede</h2><p class="exp">Mesma marca, mesmo tamanho, mesmo código de barras. A lista parte dos mais vendidos do Giassi, com reforço dos mais vendidos do Atacadão e do Bistek. O Angeloni fica fora desta soma porque ainda tem poucos itens.</p>
+    <h2>A mesma cesta em cada rede</h2><p class="exp">Mesma marca, mesmo tamanho, mesmo código de barras. Entra todo item que achei nas ${redes.length} redes da conta. O Angeloni fica fora desta soma porque ainda tem poucos itens.</p>
     ${barras(tot, r => brl(r.v), (r, m) => r.v === m ? 'mais barato' : `${brl(r.v - m)} a mais`)}
     <h2>Quem ganha em cada corredor</h2><p class="exp">Soma em reais dos itens iguais, por tipo de produto. Toque no corredor para ver os preços.</p>
     <div class="rolar"><table><thead><tr><th>Corredor</th>${redes.map(k => `<th>${nomeRede(k)}</th>`).join('')}</tr></thead><tbody>${cats.map(c => { const vs = Object.values(c.v), mn = Math.min(...vs), mx = Math.max(...vs); return `<tr><td><button class="cat" data-ircat="${c.c}">${CATS[c.c]}</button> <small>(${c.n})</small></td>${redes.map(k => `<td class="${c.v[k] === mn ? 'mel' : c.v[k] === mx ? 'pior' : ''}">${c.v[k].toFixed(2).replace('.', ',')}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
@@ -129,8 +129,10 @@ const avisos = l => `<ul class="av">${l.map(({ p, ps }) => `<li data-p="${esc(p.
 function etiqueta(p) {
   const ps = precos(p).filter(x => !f.redes.length || f.redes.includes(x.k)), m = ps[0], na = !!lista[p.id], todos = precos(p);
   const cai = m.ant && m.ant !== m.v ? `<span class="sel${m.v < m.ant ? ' desce' : ''}">${m.v < m.ant ? 'baixou' : 'subiu'} ${brl(Math.abs(m.v - m.ant))}</span>` : m.de ? `<span class="sel">era ${brl(m.de)}</span>` : `<span>visto em ${dia(m.d)}</span>`;
+  const falta = f.redes.length ? [] : ['giassi', 'bistek', 'atacadao'].filter(k => !p.p[k]);
   return `<article class="etq" data-p="${esc(p.id)}"><button class="n">${esc(p.nome)}</button><div class="pr">${cartela(m.v)}<span class="o">${un(p) ? 'o quilo, ' : ''}${esc(nomeRede(m.k))}</span></div>
   ${ps.length > 1 ? `<ul>${ps.slice(1).map(x => `<li><span>${esc(nomeRede(x.k))}</span><span>${brl(x.v)} <i>+${pct((x.v / m.v - 1) * 100)}</i></span></li>`).join('')}</ul>` : f.redes.length === 1 && todos[0].v < m.v ? `<ul><li><span>Mais barato no ${esc(nomeRede(todos[0].k))}</span><span>${brl(todos[0].v)}</span></li></ul>` : ''}
+  ${falta.length ? `<p class="falta">Não achei no ${falta.map(nomeRede).join(' nem no ')}</p>` : ''}
   <div class="rod">${cai}<button class="mini${na ? ' on' : ''}" data-add="${esc(p.id)}">${na ? 'Na lista' : 'Pôr na lista'}</button></div></article>`;
 }
 function filtrar() {
@@ -194,7 +196,7 @@ async function atualizar() {
     status('Procurando a coleta mais recente…');
     const r = await fetch('data/precos.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
     if (r && r.ok) { const n = await r.json(); if (n.atualizado > banco.atualizado) banco = n; }
-    const res = await coletar(banco, { aviso: status, pausa: 150 });
+    const res = await coletar(banco, { aviso: status, pausa: 150, paginas: 1 });
     if (res.total) {
       banco = res.banco; guarda.por('banco', banco);
       const ok = Object.values(res.relatorio).filter(x => x.conferidos), nao = Object.values(res.relatorio).filter(x => x.erro);
