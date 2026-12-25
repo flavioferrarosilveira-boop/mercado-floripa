@@ -3,32 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tá Quanto? Preço de mercado na Grande Florianópolis</title>
-<meta name="claude:search" content="Comparador de preços de supermercado da Grande Florianópolis: mostra em qual rede cada alimento está mais barato, com filtros por rede e corredor, alertas, mapa das lojas e lista de compras. Visual de cartaz de oferta, amarelo e vermelho.">
-<meta name="description" content="Compare o preço dos alimentos nos supermercados de Florianópolis, São José, Palhoça e Biguaçu.">
-<meta name="theme-color" content="#FFD400">
-<link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="estilo.css">
+<title>Viver em Floripa: quanto custa morar em Florianópolis</title>
+<meta name="description" content="Painel do custo de vida de uma pessoa em Florianópolis: aluguel por bairro, condomínio, luz, água, gás, combustível, ônibus, Uber, táxi e supermercado.">
+<meta name="theme-color" content="#10303F">
+<meta property="og:title" content="Viver em Floripa">
+<meta property="og:description" content="Quanto uma pessoa gasta por mês para morar em Florianópolis. Mude o bairro, o transporte e o consumo.">
+<link rel="stylesheet" href="painel.css">
 </head>
 <body>
 <header class="topo">
   <div class="topo-in">
-    <a class="marca" href="#geral">Tá Quanto?</a>
-    <p class="sub">Preço de mercado na Grande Florianópolis</p>
-    <button class="btn-atualizar" id="atualizar" type="button">Atualizar preços</button>
+    <a class="marca" href="#resumo">Viver em Floripa</a>
+    <p>Quanto custa morar em Florianópolis</p>
+    <svg class="ponte" viewBox="0 0 420 70" aria-hidden="true"><path d="M0 56H420M96 56V8M112 56V8M96 8h16M96 24h16M96 40h16M308 56V8M324 56V8M308 8h16M308 24h16M308 40h16"/><path d="M0 50 104 8C160 44 180 50 210 50s50-6 106-42L420 50"/><path d="M26 56V41M52 56V30M78 56V20M134 56V27M156 56V38M178 56V46M200 56V50M220 56V50M242 56V46M264 56V38M286 56V27M342 56V20M368 56V30M394 56V41"/></svg>
   </div>
-  <nav class="abas" id="abas" aria-label="Seções">
-    <a href="#geral">Geral</a><a href="#precos">Preços</a><a href="#indices">Índices</a><a href="#alertas">Alertas</a><a href="#mapa">Mapa</a><a href="#lista">Lista <b id="n-lista"></b></a>
-  </nav>
+  <nav class="abas" id="abas" aria-label="Páginas do painel"><a href="#resumo">Resumo</a><a href="#moradia">Moradia</a><a href="#contas">Contas da casa</a><a href="#transporte">Transporte</a><a href="#mercado">Supermercado</a><a href="#indices">Índices</a><a href="#fontes">Fontes</a></nav>
 </header>
-<p class="status" id="status" role="status"></p>
-<main id="tela"></main>
-<footer class="pe">
-  <p>Preços das lojas virtuais de cada rede, na região de São José e Florianópolis. Na loja física pode variar, e oferta de clube não entra. Confira na gôndola antes de comprar.</p>
-  <p>Endereços e posições: Google Maps. Limites dos municípios: IBGE. Sem vínculo com nenhuma das redes citadas.</p>
-</footer>
-<dialog id="ficha" aria-label="Detalhes do produto"></dialog>
-<script src="vendor/leaflet.js"></script>
-<script type="module" src="app.js"></script>
+<div class="corpo">
+  <aside class="filtros" id="filtros" aria-label="Seu perfil"></aside>
+  <main id="tela" aria-live="off"></main>
+</div>
+<script type="module" src="painel.js"></script>
 </body>
 </html>

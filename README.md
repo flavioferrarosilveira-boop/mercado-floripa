@@ -1,22 +1,21 @@
-# Tá Quanto?
+# Viver em Floripa
 
-Compara o preço dos alimentos nos supermercados da Grande Florianópolis.
+Painel do custo de vida de uma pessoa em Florianópolis: aluguel por bairro, condomínio, luz (Celesc), água (Casan), gás, combustíveis, carro elétrico, ônibus, Uber, táxi e supermercado.
 
-- **Preços automáticos:** Giassi, Bistek e Atacadão (catálogo público das lojas virtuais, região de São José/Florianópolis).
-- **Hippo, Prado, Fort e SuperKoch:** os sites recusam (erro 403) a leitura feita pelo robô, então ficam só no mapa. `robo/osuper.mjs` não é usado.
-- **Angeloni:** itens copiados à mão da vitrine em 24 e 25/12/2026. O robô não atualiza; saem sozinhos após 21 dias.
-- **Só no mapa:** as demais redes não mostram preço online aberto. Dá para anotar o preço visto, que fica no aparelho.
+**Abrir:** https://flavioferrarosilveira-boop.github.io/mercado-floripa/
 
-## Publicar
-1. Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-2. Actions → **Atualizar preços** → *Run workflow* (depois roda sozinho todo dia às 6h37).
+## O que se atualiza sozinho
 
-O botão “Atualizar preços” carrega a última coleta do robô. As lojas não aceitam consulta direta do navegador.
+- **Supermercado:** todo dia, por `robo/atualizar.mjs`. O resumo da cesta vai para `data/historico.json`.
+- **Combustíveis e botijão:** segunda e quarta, por `robo/combustiveis.py`, com a planilha semanal da ANP.
+- **IPCA e salário mínimo:** por `robo/indices.mjs`, com dados do IBGE e do Banco Central.
 
-## Cesta básica
+## O que é atualizado à mão
 
-Usa os 13 alimentos do Dieese nas quantidades da região 3 (Decreto-Lei 399/1938). Em cada rede entra a opção mais barata do mesmo tipo e tamanho. Alimento sem preço em alguma das três redes fica fora da soma. As regras estão em `BASICA`, no `app.js`.
+Tudo o que está em `data/custos.json`: aluguel, condomínio, tarifas de luz, água, ônibus, táxi e eletroposto. A lista de fontes e datas fica no mesmo arquivo. Os dados do Dieese ficam em `BASE.dieese`, em `robo/indices.mjs`.
 
-## Índices
+## Arquivos
 
-`robo/indices.mjs` lê o IPCA no IBGE e o salário mínimo no Banco Central, e guarda a cesta do dia em `data/historico.json`. Os dados do Dieese ficam em `BASE.dieese`, no mesmo arquivo, e são atualizados à mão.
+- `calc.js`: as contas
+- `painel.js` e `painel.css`: a tela
+- `cesta.js`: a cesta básica
