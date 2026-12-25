@@ -1,8 +1,10 @@
 import { coletar, FONTES } from './coletor.js';
 
 const REPO = document.documentElement.dataset.repo || '';
-const REDES = { giassi: 'Giassi', bistek: 'Bistek', atacadao: 'Atacadão', angeloni: 'Angeloni' };
-const LOJA_REDE = { 'Giassi': 'giassi', 'Bistek': 'bistek', 'Atacadão': 'atacadao', 'Angeloni': 'angeloni' };
+const REDES = { giassi: 'Giassi', bistek: 'Bistek', atacadao: 'Atacadão', angeloni: 'Angeloni', hippo: 'Hippo', prado: 'Prado', fort: 'Fort', koch: 'SuperKoch' };
+const EXATAS = ['giassi', 'bistek', 'atacadao']; // têm código de barras: comparação sem erro
+const temPreco = k => banco.produtos.some(p => p.p[k]);
+const LOJA_REDE = { 'Giassi': 'giassi', 'Bistek': 'bistek', 'Atacadão': 'atacadao', 'Angeloni': 'angeloni', 'Hippo': 'hippo', 'Prado': 'prado', 'Fort Atacadista': 'fort', 'SuperKoch': 'koch' };
 const OUTRAS = ['Fort Atacadista', 'Brasil Atacadista', 'Imperatriz', 'Komprão', 'SuperKoch', 'Super A Atacadista', 'Combo Atacadista', 'Hippo', 'HiperBom', 'Prado', 'Outro mercado'];
 const SITE = { giassi: 'https://www.giassi.com.br', bistek: 'https://www.bistek.com.br', atacadao: 'https://www.atacadao.com.br', angeloni: 'https://super.angeloni.com.br' };
 const CATS = { hortifruti: 'Verduras e legumes', frutas: 'Frutas', ovos: 'Ovos', carnes: 'Carnes e aves', peixes: 'Peixes', mercearia: 'Mercearia', laticinios: 'Laticínios', frios: 'Frios e embutidos', padaria: 'Padaria', biscoitos: 'Biscoitos', chocolates: 'Chocolates', congelados: 'Congelados', bebidas: 'Bebidas', alcoolicas: 'Cervejas e vinhos' };
@@ -33,10 +35,18 @@ const un = p => p.un === 'kg' ? ' /kg' : '';
 /* Só código de barras igual e só redes com cobertura de verdade: é a única soma justa. */
 function cesta() {
   const cont = {}; banco.produtos.forEach(p => p.ean && Object.keys(p.p).forEach(k => cont[k] = (cont[k] || 0) + 1));
-  const redes = Object.keys(cont).filter(k => cont[k] >= 60);
+  const redes = Object.keys(cont).filter(k => EXATAS.includes(k) && cont[k] >= 60);
   const itens = banco.produtos.filter(p => p.ean && redes.every(k => p.p[k]));
   const tot = redes.map(k => ({ k, v: itens.reduce((s, p) => s + p.p[k].v, 0) })).sort((a, b) => a.v - b.v);
   return { redes, itens, tot };
+}
+/* Demais redes contra a mais barata da cesta, só nos itens que as duas vendem. */
+function contra(ref) {
+  return Object.keys(REDES).filter(k => !EXATAS.includes(k)).map(k => {
+    const its = banco.produtos.filter(p => p.p[k] && p.p[ref]); if (its.length < 8) return null;
+    const a = its.reduce((s, p) => s + p.p[k].v, 0), b = its.reduce((s, p) => s + p.p[ref].v, 0);
+    return { k, n: its.length, a, b, d: (a / b - 1) * 100 };
+  }).filter(Boolean).sort((x, y) => x.d - y.d);
 }
 function porCategoria(redes) {
   return Object.keys(CATS).map(c => {
@@ -68,8 +78,10 @@ const telas = {
     const topo = comp.filter(p => p.ean).map(p => ({ p, ps: precos(p) })).sort((x, y) => dif(y.ps) - dif(x.ps)).slice(0, 6);
     return `<section class="cartaz"><h1>${tot.length > 1 && tot[1].v / a.v < 1.03 ? `${esc(nomeRede(a.k))} e ${esc(nomeRede(tot[1].k))} quase empatados no mais barato` : `${esc(nomeRede(a.k))} está mais barato`}</h1>
       <p>Somando <strong>${itens.length} produtos idênticos</strong> vendidos ${redes.length > 2 ? 'nas ' + ['', '', 'duas', 'três', 'quatro'][redes.length] + ' redes' : 'nas duas redes'}, a conta no ${esc(nomeRede(a.k))} dá <strong>${brl(a.v)}</strong>. No ${esc(nomeRede(z.k))}, que é o mais caro, dá <strong>${brl(z.v)}</strong>: ${pct((z.v / a.v - 1) * 100)} a mais.</p></section>
-    <h2>A mesma cesta em cada rede</h2><p class="exp">Mesma marca, mesmo tamanho, mesmo código de barras. Entra todo item que achei nas ${redes.length} redes da conta. O Angeloni fica fora desta soma porque ainda tem poucos itens.</p>
+    <h2>A mesma cesta em cada rede</h2><p class="exp">Mesma marca, mesmo tamanho, mesmo código de barras. Entra todo item que achei nas ${redes.length} redes da conta. As outras redes não informam o código de barras e aparecem logo abaixo.</p>
     ${barras(tot, r => brl(r.v), (r, m) => r.v === m ? 'mais barato' : `${brl(r.v - m)} a mais`)}
+    ${contra(a.k).length ? `<h2>As outras redes contra o ${nomeRede(a.k)}</h2><p class="exp">Soma dos itens que as duas vendem, reconhecidos pelo nome, marca e tamanho. Fort e SuperKoch mostram o preço geral do site.</p>
+    <div class="rolar"><table><thead><tr><th>Rede</th><th>Nela</th><th>No ${nomeRede(a.k)}</th><th>Diferença</th></tr></thead><tbody>${contra(a.k).map(x => `<tr><td>${nomeRede(x.k)} <small>(${x.n} itens)</small></td><td>${x.a.toFixed(2).replace('.', ',')}</td><td>${x.b.toFixed(2).replace('.', ',')}</td><td class="${x.d < 0 ? 'mel' : 'pior'}">${x.d < 0 ? '−' : '+'}${pct(Math.abs(x.d))}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <h2>Quem ganha em cada corredor</h2><p class="exp">Soma em reais dos itens iguais, por tipo de produto. Toque no corredor para ver os preços.</p>
     <div class="rolar"><table><thead><tr><th>Corredor</th>${redes.map(k => `<th>${nomeRede(k)}</th>`).join('')}</tr></thead><tbody>${cats.map(c => { const vs = Object.values(c.v), mn = Math.min(...vs), mx = Math.max(...vs); return `<tr><td><button class="cat" data-ircat="${c.c}">${CATS[c.c]}</button> <small>(${c.n})</small></td>${redes.map(k => `<td class="${c.v[k] === mn ? 'mel' : c.v[k] === mx ? 'pior' : ''}">${c.v[k].toFixed(2).replace('.', ',')}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
     <p class="exp" style="margin-top:8px">Verde é o menor total da linha, vermelho é o maior.</p>
@@ -80,7 +92,7 @@ const telas = {
   precos() {
     return `<input class="busca" id="q" type="search" placeholder="Procure: café, leite, picanha…" aria-label="Procurar produto" value="${esc(f.q)}">
     <div class="fita" id="cats"><button class="ch" data-cat="" aria-pressed="${!f.cat}">Tudo</button>${Object.entries(CATS).map(([k, n]) => `<button class="ch" data-cat="${k}" aria-pressed="${f.cat === k}">${n}</button>`).join('')}</div>
-    <div class="fita" id="reds">${Object.entries(REDES).map(([k, n]) => `<button class="ch" data-rede="${k}" aria-pressed="${f.redes.includes(k)}">${n}</button>`).join('')}</div>
+    <div class="fita" id="reds">${Object.entries(REDES).filter(([k]) => temPreco(k)).map(([k, n]) => `<button class="ch" data-rede="${k}" aria-pressed="${f.redes.includes(k)}">${n}</button>`).join('')}</div>
     <div class="linha-f"><label>Ordem <select id="ordem">${[['economia', 'maior diferença'], ['menor', 'menor preço'], ['maior', 'maior preço'], ['nome', 'nome']].map(([v, t]) => `<option value="${v}"${f.ordem === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label><input type="checkbox" id="comp"${f.comparar ? ' checked' : ''}> Só o que dá para comparar</label></div>
     <p class="exp" id="conta"></p><div class="gondola" id="gondola"></div><div id="mais"></div>`;
   },
@@ -129,7 +141,7 @@ const avisos = l => `<ul class="av">${l.map(({ p, ps }) => `<li data-p="${esc(p.
 function etiqueta(p) {
   const ps = precos(p).filter(x => !f.redes.length || f.redes.includes(x.k)), m = ps[0], na = !!lista[p.id], todos = precos(p);
   const cai = m.ant && m.ant !== m.v ? `<span class="sel${m.v < m.ant ? ' desce' : ''}">${m.v < m.ant ? 'baixou' : 'subiu'} ${brl(Math.abs(m.v - m.ant))}</span>` : m.de ? `<span class="sel">era ${brl(m.de)}</span>` : `<span>visto em ${dia(m.d)}</span>`;
-  const falta = f.redes.length ? [] : ['giassi', 'bistek', 'atacadao'].filter(k => !p.p[k]);
+  const falta = f.redes.length ? [] : EXATAS.filter(k => !p.p[k]);
   return `<article class="etq" data-p="${esc(p.id)}"><button class="n">${esc(p.nome)}</button><div class="pr">${cartela(m.v)}<span class="o">${un(p) ? 'o quilo, ' : ''}${esc(nomeRede(m.k))}</span></div>
   ${ps.length > 1 ? `<ul>${ps.slice(1).map(x => `<li><span>${esc(nomeRede(x.k))}</span><span>${brl(x.v)} <i>+${pct((x.v / m.v - 1) * 100)}</i></span></li>`).join('')}</ul>` : f.redes.length === 1 && todos[0].v < m.v ? `<ul><li><span>Mais barato no ${esc(nomeRede(todos[0].k))}</span><span>${brl(todos[0].v)}</span></li></ul>` : ''}
   ${falta.length ? `<p class="falta">Não achei no ${falta.map(nomeRede).join(' nem no ')}</p>` : ''}
@@ -157,7 +169,7 @@ function abrir(id) {
   const ps = precos(p), d = $('#ficha');
   d.innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">×</button><div class="fx"><h2>${esc(p.nome)}</h2><p class="exp" style="margin:0">${CATS[p.cat]}${p.ean ? `, código ${p.ean}` : p.un === 'kg' ? ', preço convertido para 1 kg' : ''}</p>
    ${barras(ps, r => brl(r.v), (r, m) => (r.v === m && ps.length > 1 ? 'mais barato' : r.v === m ? '' : `${brl(r.v - m)} a mais`) + (r.meu ? ' (anotado por você)' : '') + ` · ${dia(r.d)}`)}
-   <h3>Conferir na loja virtual</h3><p>${ps.filter(x => SITE[x.k]).map(x => `<a href="${SITE[x.k]}/${x.k === 'angeloni' ? 's?q=' + encodeURIComponent(p.nome) : x.k === 'atacadao' ? 's?q=' + (p.ean || encodeURIComponent(p.nome)) : (p.ean || encodeURIComponent(p.nome)) + '?_q=' + (p.ean || encodeURIComponent(p.nome)) + '&map=ft'}" target="_blank" rel="noopener">${nomeRede(x.k)}</a>`).join(' · ')}</p>
+   <h3>Conferir na loja virtual</h3><p>${ps.filter(x => x.u || SITE[x.k]).map(x => x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${nomeRede(x.k)}</a>` : `<a href="${SITE[x.k]}/${x.k === 'angeloni' ? 's?q=' + encodeURIComponent(p.nome) : x.k === 'atacadao' ? 's?q=' + (p.ean || encodeURIComponent(p.nome)) : (p.ean || encodeURIComponent(p.nome)) + '?_q=' + (p.ean || encodeURIComponent(p.nome)) + '&map=ft'}" target="_blank" rel="noopener">${nomeRede(x.k)}</a>`).join(' · ')}</p>
    <h3>Me avise quando chegar em</h3><form class="camp" data-alvo="${esc(id)}"><input inputmode="decimal" name="v" placeholder="Ex.: ${(ps[0].v * .9).toFixed(2).replace('.', ',')}" aria-label="Preço desejado" value="${alvos[id] ? alvos[id].toFixed(2).replace('.', ',') : ''}"><button class="mini">Salvar aviso</button></form>
    <h3>Viu este produto em outro mercado?</h3><p class="exp">Anote o preço para entrar na comparação. Fica só neste aparelho.</p><form class="camp" data-anota="${esc(id)}"><select name="k" aria-label="Mercado">${OUTRAS.concat('Angeloni').map(o => `<option>${o}</option>`).join('')}</select><input inputmode="decimal" name="v" placeholder="Preço" aria-label="Preço visto" required><button class="mini">Anotar</button></form>
    <p style="margin-top:20px"><button class="mini${lista[id] ? ' on' : ''}" data-add="${esc(id)}">${lista[id] ? 'Na lista' : 'Pôr na lista'}</button></p></div>`;
@@ -180,7 +192,7 @@ function pintarMapa(perto) {
   let l = lojas.map((x, i) => ({ ...x, i })).filter(x => (!r || x.rede === r) && (!c || x.cid === c));
   if (perto) { l.forEach(x => x.km = mapa.distance(perto, [x.lat, x.lng]) / 1000); l.sort((a, b) => a.km - b.km); l = l.slice(0, 15); }
   marcas.clearLayers();
-  l.forEach(x => { x.m = L.marker([x.lat, x.lng], { title: x.nome, zIndexOffset: LOJA_REDE[x.rede] ? 1000 : 0, icon: L.divIcon({ className: 'pino ' + (LOJA_REDE[x.rede] ? 'cp' : 'sp'), iconSize: [15, 15] }) }).bindPopup(`<b>${esc(x.nome)}</b><br>${esc(x.end)}<br><a href="${gmaps(x)}" target="_blank" rel="noopener">Abrir no Google Maps</a>`).addTo(marcas); });
+  l.forEach(x => { x.m = L.marker([x.lat, x.lng], { title: x.nome, zIndexOffset: temPreco(LOJA_REDE[x.rede]) ? 1000 : 0, icon: L.divIcon({ className: 'pino ' + (temPreco(LOJA_REDE[x.rede]) ? 'cp' : 'sp'), iconSize: [15, 15] }) }).bindPopup(`<b>${esc(x.nome)}</b><br>${esc(x.end)}<br><a href="${gmaps(x)}" target="_blank" rel="noopener">Abrir no Google Maps</a>`).addTo(marcas); });
   if (l.length) mapa.fitBounds(L.latLngBounds(l.map(x => [x.lat, x.lng])).pad(.08), { maxZoom: 14 });
   $('#lojas').innerHTML = l.map(x => `<li><b>${esc(x.nome)}</b>${esc(x.end)}${x.km ? ` · ${x.km.toFixed(1).replace('.', ',')} km` : ''}<br><button class="ir" data-loja="${x.i}">Ver no mapa</button><a href="${gmaps(x)}" target="_blank" rel="noopener">Como chegar</a></li>`).join('');
   pintarMapa.atual = l;
