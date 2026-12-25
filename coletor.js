@@ -48,21 +48,32 @@ export function pesoKg(nome) {
   const v = parseFloat(m[1].replace(',', '.'));
   return m[2].toLowerCase() === 'kg' ? v : v / 1000;
 }
+// versão orgânica, cortada, cozida ou mini não se compara com a comum
+const FRESCO_OUTRO = /org[âa]nic|ralad|cozid|picad|cubo|palito|higieniz|process|desidrat|baby|\bmini\b|\bconserva|congelad|temperad|\bao molho|tiras|spaghetti|espaguete/i;
 export function acharFresco(nome, catalogo) {
+  if (FRESCO_OUTRO.test(nome)) return null;
   for (const [id, rs] of Object.entries(FRESCOS)) if (rs.some(r => r.test(nome))) return catalogo.get(id) || null;
   return null;
 }
+const CORREDOR = [
+  ['mercearia', /^(vinagre|óleo|azeite|azeitona|palmito|macarr|massa |massa$|farinha|farofa|arroz|feijão|lentilha|grão|ervilha (?!cong)|milho (verde (em|lata|bon|od|fug|quero|sach)|para|de pip)|molho|extrato|polpa de tomate|passata|catchup|ketchup|mostarda|maionese|sal |açúcar|adoçante|café|cappuccino|chá |tempero|caldo|sopa|atum|sardinha|leite (de coco|em pó|condensado)|creme de leite|doce de|mel |geleia|gelatina|pudim|fermento|mistura|aveia|granola|cereal|achocolatado|tapioca|amido|coco ralado|pimenta|orégano|alho (tritur|granul|frito)|ovos? (de codorna )?em conserva|ovos de codorna em|pepino em conserva|batata palha|composto|alimento|fórmula|proteína|pasta de amendoim|creme de avel|leite pó)/],
+  ['alcoolicas', /^(cerveja|chopp|vinho|espumante|champagne|vodka|gin |whisky|cacha[çc]a|licor|rum |tequila|aperitivo|bebida mista|sidra|conhaque|vermouth|frisante|prosecco|filtrado)/],
+  ['bebidas', /^(água|refrigerante|coca|sprite|guaraná|pepsi|suco|néctar|néct|energético|isotônico|refresco|bebida (?!l[áa]ctea)|xarope|chá (preto|mate|verde|branco) .*(l|ml)$|kombucha|limonada)/],
+  ['laticinios', /^(leite|queijo|iogurte|requeij|manteiga|margarina|nata|bebida l[áa]ctea|cream cheese|ricota|petit suisse|sobremesa|coalhada|burrata|mussarela|muçarela|creme (de ricota|vegetal)|danette|kefir|chantilly|parmes)/],
+  ['frios', /^(presunto|mortadela|salame|salsich|bacon|peito de peru|apresuntado|copa |blanquet|pat[êe]|lombo (defum|canad)|salaminho|pepperoni)/],
+  ['peixes', /^(filé (de )?(til|merl|pang|salm|ling|peix|pesc|abad|cong|atum)|til[áa]pia|salmão|camar|bacalh|peixe|lula|polvo|mexilh|marisco|posta|petisco de til|empanado fil[ée] de (til|ling|peix)|kani|cação|pescad|frutos do mar|sardinha cong)/],
+  ['congelados', /^(pizza|lasanha|hamb[úu]rguer|empanado|nuggets|steak|pão de (queijo|alho)|sorvete|picol[ée]|açaí|polpa de fruta|batata (pré|palito|cong|corte|noisette|smile)|escondidinho|empad|feijoada|prato|waffle|torta (cong|de fr)|almôndega|kibe|quibe|mandioca (pal|cong)|aipim .*cong|fettuccine ao|yakisoba|legumes cong|ervilha cong|brócolis cong|coxinha (?!da)|salgad(o|inhos) (cong|sort)|mini (pizza|chicken))/],
+  ['carnes', /^(carne|frango|filé|filezinho|peito|coxa|sobrecoxa|coxinha da|asa|lingu|costel|picanha|alcatra|maminha|fraldinha|patinho|ac[ée]m|m[úu]sculo|cupim|contra|bisteca|pernil|lombo|suín|cordeiro|carneiro|coração|moela|fígado|peru|chester|ave |tender|pato|codorna|galeto|galinha|coxão|lagarto|paleta|paletinha|capa de|bife|charque|toucinho|pé suíno|orelha|matambre)/],
+  ['ovos', /^ovos? (?!de (choc|páscoa)|kinder)/],
+  ['chocolates', /^(chocolate|bombom|barra de choc|kit ?kat|bis |wafer (branco|dark|recheio e cobertura|lacta|kit)|bala|chiclete|goma|pirulito|drops|marshmallow|paçoca|kinder|caixa de (bombom|variedades)|trufa|ovo (de choc|kinder)|pastilha|confeito|fondue de choc|baton|barra de cereal|pão de mel|bala de)/],
+  ['biscoitos', /^(biscoito|bolacha|wafer|salgadinho|torrada|cookie|snack|rosquinha|batata (chips|frita|pringles|ondul|lisa|ruffles)|amendoim|castanha|pipoca (?!para)|club social|palitinho|mix de)/],
+  ['padaria', /^(pão|bolo|panet|chocot|colomba|bisnag|sonho|croissant|rap10|tortilha|baguete|torta|farinha de rosca)/]
+];
 export function categoria(c, nome) {
-  const t = (c || []).join(' ').toLowerCase() + ' ' + nome.toLowerCase();
-  const regras = [
-    [/chocolate|bombom|bomboniere|bala |doces\//, 'chocolates'], [/biscoito|salgadinho|snack|torrada/, 'biscoitos'],
-    [/peixaria|pescado|tilápia|camarão|salmão|peixe/, 'peixes'], [/alco[oó]lic(?!.*não)|cerveja|vinho|espumante|destilad|vodka|whisky|\bgin /, 'alcoolicas'],
-    [/bebida|refrigerante|suco|água|energético|chá pronto/, 'bebidas'], [/carnes|\baves|bovin|suín|frango|linguiça/, 'carnes'],
-    [/congelad|pizza|empanado|hambúrguer|sorvete/, 'congelados'], [/presunto|mortadela|salame|salsicha|bacon|peito de peru/, 'frios'],
-    [/leite|queijo|iogurte|manteiga|requeijão|laticín|margarina/, 'laticinios'], [/padaria|pão|pães|bolo/, 'padaria'], [/frutas/, 'frutas'], [/(^|[\s/])ovos?\b/, 'ovos'], [/hortifr/, 'hortifruti']
-  ];
-  if (/bebidas não alco|bebidas nao alco/.test(t)) return 'bebidas';
-  return (regras.find(([r]) => r.test(t)) || [0, 'mercearia'])[1];
+  const n = nome.toLowerCase(), m = CORREDOR.find(([, r]) => r.test(n)); if (m) return m[0];
+  const t = String((c || [])[0] || '').toLowerCase().split('/').filter(Boolean).slice(-2).join(' ');
+  const r = [[/chocolate|bombom|bala/, 'chocolates'], [/biscoito|salgadinho|snack/, 'biscoitos'], [/peix|pescad|frutos do mar/, 'peixes'], [/cerveja|vinho|espumante|destilad/, 'alcoolicas'], [/refrigerante|suco|água|energ/, 'bebidas'], [/bovin|suín|frango|aves|linguiça/, 'carnes'], [/queijo|leite|iogurte|manteiga/, 'laticinios'], [/salsicha|presunto|embutid/, 'frios'], [/congelad|prontos/, 'congelados'], [/pães|bolos|padaria/, 'padaria'], [/frutas/, 'frutas'], [/legume|verdura|hortali|hortifr/, 'hortifruti']].find(([x]) => x.test(t));
+  return r ? r[1] : 'mercearia';
 }
 
 // só alimentos e bebidas: o resto do mercado fica de fora
