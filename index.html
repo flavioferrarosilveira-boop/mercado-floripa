@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tá Quanto? Preço de mercado na Grande Florianópolis</title>
+<meta name="claude:search" content="Comparador de preços de supermercado da Grande Florianópolis: mostra em qual rede cada alimento está mais barato, com filtros por rede e corredor, alertas, mapa das lojas e lista de compras. Visual de cartaz de oferta, amarelo e vermelho.">
+<meta name="description" content="Compare o preço dos alimentos nos supermercados de Florianópolis, São José, Palhoça e Biguaçu.">
+<meta name="theme-color" content="#FFD400">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <a class="marca" href="#geral">Tá Quanto?</a>
+    <p class="sub">Preço de mercado na Grande Florianópolis</p>
+    <button class="btn-atualizar" id="atualizar" type="button">Atualizar preços</button>
+  </div>
+  <nav class="abas" id="abas" aria-label="Seções">
+    <a href="#geral">Geral</a><a href="#precos">Preços</a><a href="#alertas">Alertas</a><a href="#mapa">Mapa</a><a href="#lista">Lista <b id="n-lista"></b></a>
+  </nav>
+</header>
+<p class="status" id="status" role="status"></p>
+<main id="tela"></main>
+<footer class="pe">
+  <p>Preços das lojas virtuais de cada rede, na região de São José e Florianópolis. Na loja física pode variar, e oferta de clube não entra. Confira na gôndola antes de comprar.</p>
+  <p>Endereços e posições: Google Maps. Limites dos municípios: IBGE. Sem vínculo com nenhuma das redes citadas.</p>
+</footer>
+<dialog id="ficha" aria-label="Detalhes do produto"></dialog>
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
