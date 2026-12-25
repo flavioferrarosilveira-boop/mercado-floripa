@@ -127,18 +127,26 @@ export async function coletar(banco, { fetchFn = fetch, hoje, redes = Object.key
       gravar(p, k, x.v, x.de);
     }
   };
-  for (const k of redes) { relatorio[k] = { nome: FONTES[k].nome, conferidos: 0, mudaram: 0, erro: null }; vistos[k] = new Set(); }
+  // uma página com problema é pulada; quatro falhas seguidas e a rede é deixada de lado nesta rodada
+  const pedir = async (k, opc) => {
+    try { const l = await consultar(FONTES[k], opc, fetchFn); relatorio[k].seguidas = 0; receber(k, l); await dormir(pausa); return l.length; }
+    catch (e) {
+      relatorio[k].falhas++; relatorio[k].seguidas++;
+      if (relatorio[k].seguidas > 3 || !relatorio[k].conferidos) { relatorio[k].erro = String(e.message || e); throw e; }
+      await dormir(pausa * 3); return 0;
+    }
+  };
+  for (const k of redes) { relatorio[k] = { nome: FONTES[k].nome, conferidos: 0, mudaram: 0, falhas: 0, seguidas: 0, erro: null }; vistos[k] = new Set(); }
   // 1ª volta: percorre os corredores de cada rede. 2ª volta: procura em cada rede tudo o que as outras têm.
   for (const k of redes) {
     const f = FONTES[k];
     try {
       for (const d of f.deptos) for (let n = 0; n < paginas; n++) {
         aviso(`${f.nome}: ${d.replace(/-/g, ' ')}, página ${n + 1}`);
-        const l = await consultar(f, { depto: d, de: n * 50, ate: n * 50 + 49 }, fetchFn); receber(k, l); await dormir(pausa);
-        if (!l.length) break;
+        if (!await pedir(k, { depto: d, de: n * 50, ate: n * 50 + 49 })) break;
       }
-      for (const b of f.buscas || []) { receber(k, await consultar(f, { texto: b }, fetchFn)); await dormir(pausa); }
-    } catch (e) { relatorio[k].erro = String(e.message || e); }
+      for (const b of f.buscas || []) await pedir(k, { texto: b });
+    } catch { /* já registrado em relatorio[k].erro */ }
   }
   for (const k of redes) {
     const f = FONTES[k]; if (relatorio[k].erro) continue;
@@ -146,9 +154,9 @@ export async function coletar(banco, { fetchFn = fetch, hoje, redes = Object.key
       const eans = [...cat.values()].filter(p => p.ean && !vistos[k].has(p.id)).map(p => p.ean);
       for (let i = 0; i < eans.length; i += 45) {
         aviso(`${f.nome}: procurando ${Math.min(i + 45, eans.length)} de ${eans.length} produtos das outras redes`);
-        receber(k, await consultar(f, { texto: 'sku.ean:' + eans.slice(i, i + 45).join(';') }, fetchFn)); await dormir(pausa);
+        await pedir(k, { texto: 'sku.ean:' + eans.slice(i, i + 45).join(';') });
       }
-    } catch (e) { relatorio[k].erro = String(e.message || e); }
+    } catch { /* já registrado em relatorio[k].erro */ }
   }
   // preço que ninguém confirma há 21 dias sai da página
   const limite = new Date(new Date(hoje).getTime() - 21 * 864e5).toISOString().slice(0, 10);
