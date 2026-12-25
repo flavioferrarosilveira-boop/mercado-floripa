@@ -3,9 +3,6 @@ on:
   schedule:
     - cron: '37 9 * * *'   # todo dia às 6h37 em Florianópolis
   workflow_dispatch:
-  push:                    # mudou o robô: roda de novo
-    branches: [main]
-    paths: ['robo/**', 'coletor.js']
 permissions:
   contents: write
 concurrency: precos

@@ -61,6 +61,13 @@ export function acharFresco(nome, catalogo) {
   for (const [id, rs] of Object.entries(FRESCOS)) if (rs.some(r => r.test(nome))) return catalogo.get(id) || null;
   return null;
 }
+// fresco que custa mais que o dobro (ou menos da metade) do que cobram as outras redes: quase sempre é outro produto
+export function limparFrescos(b) {
+  for (const p of b.produtos) if (FRESCOS[p.id]) for (const k of Object.keys(p.p)) {
+    const o = Object.entries(p.p).filter(([x]) => x !== k).map(([, x]) => x.v).sort((x, y) => x - y); if (o.length < 2) continue;
+    const m = (o[(o.length - 1) >> 1] + o[o.length >> 1]) / 2; if (p.p[k].v > m * 2 || p.p[k].v < m / 2) delete p.p[k];
+  }
+}
 const CORREDOR = [
   ['mercearia', /^(vinagre|óleo|azeite|azeitona|palmito|macarr|massa |massa$|farinha|farofa|arroz|feijão|lentilha|grão|ervilha (?!cong)|milho (verde (em|lata|bon|od|fug|quero|sach)|para|de pip)|molho|extrato|polpa de tomate|passata|catchup|ketchup|mostarda|maionese|sal |açúcar|adoçante|café|cappuccino|chá |tempero|caldo|sopa|atum|sardinha|leite (de coco|em pó|condensado)|creme de leite|doce de|mel |geleia|gelatina|pudim|fermento|mistura|aveia|granola|cereal|achocolatado|tapioca|amido|coco ralado|pimenta|orégano|alho (tritur|granul|frito)|ovos? (de codorna )?em conserva|ovos de codorna em|pepino em conserva|batata palha|composto|alimento|fórmula|proteína|pasta de amendoim|creme de avel|leite pó)/],
   ['alcoolicas', /^(cerveja|chopp|vinho|espumante|champagne|vodka|gin |whisky|cacha[çc]a|licor|rum |tequila|aperitivo|bebida mista|sidra|conhaque|vermouth|frisante|prosecco|filtrado)/],
@@ -69,7 +76,7 @@ const CORREDOR = [
   ['frios', /^(presunto|mortadela|salame|salsich|bacon|peito de peru|apresuntado|copa |blanquet|pat[êe]|lombo (defum|canad)|salaminho|pepperoni)/],
   ['peixes', /^(filé (de )?(til|merl|pang|salm|ling|peix|pesc|abad|cong|atum)|til[áa]pia|salmão|camar|bacalh|peixe|lula|polvo|mexilh|marisco|posta|petisco de til|empanado fil[ée] de (til|ling|peix)|kani|cação|pescad|frutos do mar|sardinha cong)/],
   ['congelados', /^(pizza|lasanha|hamb[úu]rguer|empanado|nuggets|steak|pão de (queijo|alho)|sorvete|picol[ée]|açaí|polpa de fruta|batata (pré|palito|cong|corte|noisette|smile)|escondidinho|empad|feijoada|prato|waffle|torta (cong|de fr)|almôndega|kibe|quibe|mandioca (pal|cong)|aipim .*cong|fettuccine ao|yakisoba|legumes cong|ervilha cong|brócolis cong|coxinha (?!da)|salgad(o|inhos) (cong|sort)|mini (pizza|chicken))/],
-  ['carnes', /^(carne|frango|filé|filezinho|peito|coxa|sobrecoxa|coxinha da|asa|lingu|costel|picanha|alcatra|maminha|fraldinha|patinho|ac[ée]m|m[úu]sculo|cupim|contra|bisteca|pernil|lombo|suín|cordeiro|carneiro|coração|moela|fígado|peru|chester|ave |tender|pato|codorna|galeto|galinha|coxão|lagarto|paleta|paletinha|capa de|bife|charque|toucinho|pé suíno|orelha|matambre)/],
+  ['carnes', /^(osso ?buco|língua|panceta|medalhão|carr[ée]|ancho|gran ave|strogonoff|cordão|guanciale|marreco|recheio de marreco|bovino|t-?bone|chorizo|chuleta|rabo|bucho|kafta|carne|frango|filé|filezinho|peito|coxa|sobrecoxa|coxinha da|asa|lingu|costel|picanha|alcatra|maminha|fraldinha|patinho|ac[ée]m|m[úu]sculo|cupim|contra|bisteca|pernil|lombo|suín|cordeiro|carneiro|coração|moela|fígado|peru|chester|ave |tender|pato|codorna|galeto|galinha|coxão|lagarto|paleta|paletinha|capa de|bife|charque|toucinho|pé suíno|orelha|matambre)/],
   ['ovos', /^ovos? (?!de (choc|páscoa)|kinder)/],
   ['chocolates', /^(chocolate|bombom|barra de choc|kit ?kat|bis |wafer (branco|dark|recheio e cobertura|lacta|kit)|bala|chiclete|goma|pirulito|drops|marshmallow|paçoca|kinder|caixa de (bombom|variedades)|trufa|ovo (de choc|kinder)|pastilha|confeito|fondue de choc|baton|barra de cereal|pão de mel|bala de)/],
   ['biscoitos', /^(biscoito|bolacha|wafer|salgadinho|torrada|cookie|snack|rosquinha|batata (chips|frita|pringles|ondul|lisa|ruffles)|amendoim|castanha|pipoca (?!para)|club social|palitinho|mix de)/],
@@ -78,7 +85,7 @@ const CORREDOR = [
 export function categoria(c, nome) {
   const n = nome.toLowerCase(), m = CORREDOR.find(([, r]) => r.test(n)); if (m) return m[0];
   const t = String((c || [])[0] || '').toLowerCase().split('/').filter(Boolean).slice(-2).join(' ');
-  const r = [[/chocolate|bombom|bala/, 'chocolates'], [/biscoito|salgadinho|snack/, 'biscoitos'], [/peix|pescad|frutos do mar/, 'peixes'], [/cerveja|vinho|espumante|destilad/, 'alcoolicas'], [/refrigerante|suco|água|energ/, 'bebidas'], [/bovin|suín|frango|aves|linguiça/, 'carnes'], [/queijo|leite|iogurte|manteiga/, 'laticinios'], [/salsicha|presunto|embutid/, 'frios'], [/congelad|prontos/, 'congelados'], [/pães|bolos|padaria/, 'padaria'], [/frutas/, 'frutas'], [/legume|verdura|hortali|hortifr/, 'hortifruti']].find(([x]) => x.test(t));
+  const r = [[/chocolate|bombom|bala/, 'chocolates'], [/biscoito|salgadinho|snack/, 'biscoitos'], [/bovin|suín|cordeiro|frango|\baves?\b(?!.*peix.*\/)/, 'carnes'], [/pescad|frutos do mar|peixaria|bacalhau|(^|[^e] )peixes?$/, 'peixes'], [/cerveja|vinho|espumante|destilad/, 'alcoolicas'], [/refrigerante|suco|água|energ/, 'bebidas'], [/bovin|suín|frango|aves|linguiça/, 'carnes'], [/queijo|leite|iogurte|manteiga/, 'laticinios'], [/salsicha|presunto|embutid/, 'frios'], [/congelad|prontos/, 'congelados'], [/pães|bolos|padaria/, 'padaria'], [/frutas/, 'frutas'], [/legume|verdura|hortali|hortifr/, 'hortifruti']].find(([x]) => x.test(t));
   return r ? r[1] : 'mercearia';
 }
 
@@ -176,6 +183,7 @@ export async function coletar(banco, { fetchFn = fetch, hoje, redes = Object.key
       }
     } catch { /* já registrado em relatorio[k].erro */ }
   }
+  limparFrescos(out);
   // preço que ninguém confirma há 21 dias sai da página
   const limite = new Date(new Date(hoje).getTime() - 21 * 864e5).toISOString().slice(0, 10);
   for (const p of out.produtos) for (const k of Object.keys(p.p)) if (p.p[k].d < limite) delete p.p[k];
