@@ -1,4 +1,4 @@
-import { PADRAO, CAT, MODOS, REDES, FAIXAS, ALMOCO, almoco, conta, contaAno, comparar, fixos, temVeiculo, aliqIptu, serieEscola, dados, transporte, porKm, luz, agua, kwhMais, comb, corridaApp, corridaTaxi, cestas, mercado, kmPorUn } from './calc.js?v=7';
+import { PADRAO, CAT, MODOS, REDES, FAIXAS, ALMOCO, almoco, conta, contaAno, comparar, fixos, temVeiculo, aliqIptu, serieEscola, dados, transporte, porKm, luz, agua, kwhMais, comb, corridaApp, corridaTaxi, cestas, mercado, kmPorUn } from './calc.js?v=8';
 const $ = (q, r = document) => r.querySelector(q);
 const brl = (v, c = 0) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: c, maximumFractionDigits: c });
 const n1 = v => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -11,7 +11,7 @@ let C, IX, H, X, s = { ...PADRAO }, G = [];
 try { const g = JSON.parse(localStorage.getItem('viver.filtros')); if (g) s = { ...PADRAO, ...g }; } catch { }
 const guardar = () => { try { localStorage.setItem('viver.filtros', JSON.stringify(s)); } catch { } };
 const local = () => s.bairro || 'Florianópolis, média', modo = k => MODOS.find(m => m[0] === k)[1];
-const mudo = () => JSON.stringify(s) !== JSON.stringify(PADRAO);
+const mudados = () => Object.keys(PADRAO).filter(k => s[k] !== PADRAO[k]).length;
 const salario = () => new Date().toLocaleDateString('sv') >= C.salario.proxDe ? C.salario.prox : C.salario.v;
 const anos = () => C.hist.anos, ANO0 = () => anos()[0], ANO1 = () => anos().at(-1);
 const var5 = (a, b) => (b / a - 1) * 100, ib = k => anos().map(a => X.ipca5[k][a]), anp = (k, o = 'fln') => anos().map(a => X.anp[o][k][a][0]);
@@ -160,8 +160,10 @@ function linhas(L, R, f = v => String(Math.round(v)), W = innerWidth < 780 ? 350
   const curto = R[0].length === 4;
   return `${curto ? '' : `<div class="chave">${L.map(q => `<span><i style="background:${q[1]}"></i>${q[0]}</span>`).join('')}</div>`}<p class="leit"></p><svg data-g="${id}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${L.map(q => `${q[0]}: de ${f(q[2][0])} para ${f(q[2].at(-1))}`).join('; ')}">${gr.map(v => `<line x1="${l}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" stroke="#DDE5E8"/><text x="${l - 6}" y="${y(v) + 4}" text-anchor="end">${eixo(v)}</text>`).join('')}${R.map((r, i) => curto || r.endsWith('-01') ? `<text x="${x(i)}" y="${Hh - 5}" text-anchor="middle">${r.slice(0, 4)}</text>` : '').join('')}${L.map(q => `<polyline fill="none" stroke="${q[1]}" stroke-width="2.2" stroke-linejoin="round" points="${q[2].map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>${curto ? q[2].map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${q[1]}" stroke="#fff" stroke-width="1.5"/>`).join('') : ''}`).join('')}${fs.map(p => `<text class="fim" x="${W - d + 9}" y="${p.y + 5}">${fim(p.v)}</text>`).join('')}<line class="cur" y1="${t}" y2="${Hh - b}" stroke="#10303F" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
 }
+let aviso = '';
 function filtros() {
   if (!C) return;
+  const n = mudados();
   const ab = $('#filtros details')?.open ?? innerWidth > 780, op = (L, v) => L.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${n}</option>`).join('');
   const fx = (id, n, un, mn, mx, st, f = v => v) => `<div class="campo"><label for="f-${id}">${n} <output>${f(s[id])} ${un}</output></label><input type="range" id="f-${id}" data-f="${id}" min="${mn}" max="${mx}" step="${st}" value="${s[id]}"></div>`;
   $('#filtros').innerHTML = `<details${ab ? ' open' : ''}><summary>Filtros<small>${local()}, ${s.m2} m², ${s.pessoas > 1 ? `casa dividida em ${s.pessoas}` : 'uma pessoa'}, ${modo(s.modo).toLowerCase()}${filho()}</small></summary><div class="campos">
@@ -174,14 +176,15 @@ function filtros() {
   ${fx('km', 'Distância, ida e volta', 'km por dia', 2, 80, 2)}${fx('dias', 'Dias de trabalho por mês', 'dias', 4, 30, 1)}
   <div class="campo"><label for="f-almoco">Almoço no trabalho</label><select id="f-almoco" data-f="almoco">${op(ALMOCO, s.almoco)}</select></div>
   <div class="campo"><label for="f-mercado">Supermercado</label><select id="f-mercado" data-f="mercado">${op(Object.entries(REDES), s.mercado)}</select></div>
-  ${fx('kwh', 'Luz da casa', 'kWh', 30, 500, 10)}${fx('m3', 'Água da casa', 'm³', 1, 40, 1)}${fx('gas', 'Botijões por mês', '', 0, 2, .1, n1)}
-  ${mudo() ? '<button class="zera" type="button" data-zera>Voltar ao padrão</button>' : ''}</div></details>`;
+  ${fx('kwh', 'Luz da casa', 'kWh', 30, 500, 10)}${fx('m3', 'Água da casa', 'm³', 1, 40, 1)}${fx('gas', 'Botijões por mês', '', 0, 2, .1, n1)}</div></details>
+  <div class="limpa"><button class="zera" type="button" data-zera>Limpar filtros${n ? ` (${n})` : ''}</button><span role="status">${aviso}</span></div>`;
+  aviso = '';
 }
 const pag = () => T[location.hash.slice(1)] ? location.hash.slice(1) : 'resumo';
 function tela() { if (!C) return; const p = pag(); document.querySelectorAll('#abas a').forEach(a => { if (a.hash === '#' + p) { a.setAttribute('aria-current', 'page'); a.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } else a.removeAttribute('aria-current'); }); G = []; $('#tela').innerHTML = T[p](); }
 function muda(k, v) { s[k] = typeof PADRAO[k] === 'number' ? +v : v; guardar(); filtros(); tela(); }
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-zera]')) { s = { ...PADRAO }; guardar(); filtros(); return tela(); }
+  if (e.target.closest('[data-zera]')) { aviso = mudados() ? 'Pronto, filtros limpos.' : 'Nenhum filtro foi mudado.'; s = { ...PADRAO }; guardar(); filtros(); tela(); return $('[data-zera]').focus({ preventScroll: true }); }
   for (const k of ['bairro', 'modo', 'mercado', 'kwh', 'm3', 'pessoas', 'm2', 'escola', 'cc', 'almoco']) { const b = e.target.closest(`button[data-${k}]`); if (b) { const v = b.dataset[k]; muda(k, k === 'bairro' && s.bairro === v ? '' : v); return $(`button[data-${k}="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); } }
 });
 document.addEventListener('input', e => { const k = e.target.dataset?.f; if (!k) return; if (e.target.type !== 'range') return muda(k, e.target.value); s[k] = +e.target.value; const id = e.target.id; guardar(); const o = e.target.closest('.campo').querySelector('output'); if (id === 'kml') { o.textContent = `${n1(s.kml)} km/l`; return; } if ('brl' in e.target.dataset) { o.textContent = brl(s[k]); return; } o.textContent = o.textContent.replace(/^[\d,]+/, k === 'gas' ? n1(s[k]) : s[k]); tela(); });
